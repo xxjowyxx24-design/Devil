@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs>
+ <radialGradient id="bg" cx=".5" cy=".4" r=".75"><stop offset="0" stop-color="#2b5b8a"/><stop offset="1" stop-color="#0b1a2e"/></radialGradient>
+ <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe9a0"/><stop offset=".5" stop-color="#d9a32b"/><stop offset="1" stop-color="#7c5410"/></linearGradient>
+ <linearGradient id="fur" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3a3f4d"/><stop offset="1" stop-color="#12141b"/></linearGradient>
+ <linearGradient id="skin" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#a86a42"/><stop offset="1" stop-color="#dca376"/></linearGradient>
+ <clipPath id="L"><rect x="0" y="0" width="256" height="512"/></clipPath>
+ <clipPath id="R"><rect x="256" y="0" width="256" height="512"/></clipPath>
+</defs>
+<rect width="512" height="512" rx="96" fill="url(#bg)"/>
+<rect x="14" y="14" width="484" height="484" rx="84" fill="none" stroke="url(#gold)" stroke-width="16"/>
+<!-- Anubis: mitad izquierda -->
+<g clip-path="url(#L)">
+ <path d="M150 190 L112 40 L215 150 Z" fill="url(#fur)" stroke="url(#gold)" stroke-width="7"/>
+ <path d="M150 165 L130 80 L190 150 Z" fill="#c9952a"/>
+ <path d="M256 130 C170 130 118 190 112 270 L80 450 L180 468 L190 330 L256 300 Z" fill="#1d4f9c" stroke="url(#gold)" stroke-width="8"/>
+ <path d="M110 300 L190 290 M100 350 L188 340 M90 400 L184 392" stroke="url(#gold)" stroke-width="18"/>
+ <path d="M256 132 C190 134 150 185 155 250 C160 305 198 335 215 385 C228 425 240 432 256 432 Z" fill="url(#fur)"/>
+ <path d="M168 248 Q198 222 232 252 Q200 268 168 248 Z" fill="url(#gold)"/>
+ <circle cx="204" cy="248" r="8" fill="#10131a"/>
+ <path d="M168 248 L140 256 M205 265 L196 292" stroke="url(#gold)" stroke-width="6" fill="none"/>
+ <path d="M226 410 Q242 398 256 402 L256 424 Q238 430 226 410 Z" fill="#05060a"/>
+</g>
+<!-- Romano: mitad derecha -->
+<g clip-path="url(#R)">
+ <path d="M256 36 C350 30 430 90 438 210 L398 190 C380 120 325 92 256 96 Z" fill="#c0261f" stroke="#7a130f" stroke-width="7"/>
+ <path d="M278 46 L272 96 M312 54 L298 100 M346 70 L325 110 M378 96 L350 128 M405 130 L372 152 M424 168 L388 178" stroke="#7a130f" stroke-width="7"/>
+ <path d="M256 190 C320 186 360 210 360 270 C360 350 320 420 256 440 Z" fill="url(#skin)"/>
+ <path d="M256 92 C340 92 398 140 398 230 L256 218 Z" fill="url(#gold)"/>
+ <path d="M256 205 L398 215 L394 242 L256 232 Z" fill="url(#gold)" stroke="#6b4a10" stroke-width="5"/>
+ <path d="M362 235 L400 238 L385 360 L325 400 L342 310 Z" fill="url(#gold)" stroke="#6b4a10" stroke-width="6"/>
+ <path d="M282 262 Q306 248 334 260" stroke="#4a2a16" stroke-width="10" fill="none"/>
+ <ellipse cx="308" cy="276" rx="17" ry="9" fill="#fff"/><circle cx="306" cy="276" r="8" fill="#3b2314"/>
+ <path d="M256 300 Q282 345 256 350" fill="#b9784d"/>
+ <path d="M256 382 Q284 376 306 386" stroke="#7a3b2a" stroke-width="9" fill="none"/>
+ <path d="M256 440 L320 420 L400 470 L256 480 Z" fill="#c0261f" stroke="url(#gold)" stroke-width="8"/>
+</g>
+<path d="M256 30 L256 482" stroke="url(#gold)" stroke-width="9"/>
+</svg>
