@@ -43,7 +43,7 @@ const UNITS = {
  jefe:     {name:'Jefe de Asedio',  hp:1800,dmg:70, range:1.6, cd:2.0, speed:1.2, big:true, bounty:120}
 };
 const TRAINS = {ayuntamiento:['aldeano'], cuartel:['arquero','espada','piquero','caballero'], puerto:['barco']};
-const WAVE_EVERY = 75, TRUCE = 600;
+const FIRST_WAVE = 120, WAVE_EVERY = 75, TRUCE = 600, GOAL = 600;
 
 const ISLANDS = [];
 for (let i = 0; i < 6; i++) {
@@ -62,7 +62,7 @@ const NODES = [0,1,2,3,4,5].map(nodesFor);
 const URANIUM = [{x:C,y:C-6},{x:C-6,y:C+4},{x:C+6,y:C+4}];
 
 function createGame(opts) {
-  const G = {t:0, nextId:1, wave:0, waveT:60, players:[], ents:[], shots:[], msgs:[], over:false, rnd: opts.seed || 12345};
+  const G = {t:0, nextId:1, wave:0, waveT:FIRST_WAVE, endless:false, victory:false, players:[], ents:[], shots:[], msgs:[], over:false, rnd: opts.seed || 12345};
   for (let i = 0; i < 6; i++) {
     const p = opts.players[i] || {name:'IA ' + EMPIRES[i].name, ai:true};
     G.players.push({i, name:p.name, ai:!!p.ai, wood:420, stone:350, gold:500, uranium:0, alive:true, hero:false});
@@ -125,7 +125,9 @@ function placeError(G, i, type, x, y) {
 /* Órdenes de jugadores (también las que llegan por red): se validan aquí. */
 function command(G, i, c) {
   const p = G.players[i];
-  if (!p || !c || G.over) return;
+  if (!p || !c) return;
+  if (c.a === 'endless') { if (G.victory) { G.victory = false; G.over = false; G.endless = true; G.waveT = 20; } return; }
+  if (G.over) return;
   const mine = (c.ids || []).map(id => byId(G, id)).filter(e => e && e.owner === i);
   if (c.a === 'build') {
     const x = Math.round(c.x), y = Math.round(c.y);
@@ -146,7 +148,7 @@ function command(G, i, c) {
     if (!canPay(p, d.cost)) return say(G, i, 'Recursos insuficientes');
     if (b.queue.length >= 5) return;
     pay(p, d.cost);
-    b.queue.push({type:c.type, left:d.time, bonus: bonus && c.type !== 'barco'});
+    b.queue.push({type:c.type, left:d.time, total:d.time, bonus: bonus && c.type !== 'barco'});
   } else if (c.a === 'hero') {
     if (p.hero) return;
     if (!canPay(p, [0,0,300])) return say(G, i, 'La mejora de Héroe cuesta 300 de oro');
@@ -156,7 +158,7 @@ function command(G, i, c) {
     if (!b || b.type !== 'portal' || b.prog < 1) return;
     if (p.uranium < 100) return say(G, i, 'Necesitas 100 de Uranio');
     if (G.ents.some(e => e.owner === i && e.type === 'dios') || b.queue.length) return say(G, i, 'Solo un Super Dios por jugador');
-    p.uranium -= 100; b.queue.push({type:'dios', left:60});
+    p.uranium -= 100; b.queue.push({type:'dios', left:60, total:60});
     say(G, -1, p.name + ' está invocando a ' + EMPIRES[i].god);
   } else if (c.a === 'trade') {
     const to = G.players[c.to], k = c.res;
@@ -164,6 +166,8 @@ function command(G, i, c) {
     if (!G.ents.some(e => e.owner === i && e.type === 'mercado' && e.prog >= 1)) return say(G, i, 'Necesitas un Mercado');
     if (p[k] < 100) return say(G, i, 'Recursos insuficientes');
     p[k] -= 100; to[k] += 100; say(G, to.i, p.name + ' te envía 100 de ' + {wood:'madera', stone:'piedra', gold:'oro'}[k]);
+  } else if (c.a === 'demolish') {
+    for (const b of mine) if (b.k === 'b' && b.type !== 'ayuntamiento') b.hp = 0;
   } else if (c.a === 'unload') {
     for (const s of mine) if (s.cargo) unload(G, s);
   } else {
@@ -258,7 +262,7 @@ function thinkUnit(G, u, dt) {
   }
   if (d.naval) { if (o && o.a !== 'hold' && stepTo(G, u, o.x, o.y, dt)) u.order = null; return; }
   if (!o || o.a === 'hold' || o.a === 'attackmove' || o.a === 'patrol') {
-    const t = u.type === 'aldeano' ? nearest(G, u, 1.5) : nearest(G, u, o && o.a === 'hold' ? (d.ranged || d.range) + 0.5 : 7);
+    const t = u.type === 'aldeano' ? nearest(G, u, 1.5) : nearest(G, u, o && o.a === 'hold' ? (d.ranged || d.range) + 0.5 : Math.max(4.5, d.ranged || d.range));
     if (t) { if (!strike(G, u, t, dt) && !(o && o.a === 'hold')) stepTo(G, u, t.x, t.y, dt); return; }
   }
   if (!o) {
@@ -364,6 +368,10 @@ function thinkAI(G, p) {
 function tick(G, dt) {
   if (G.over) return;
   G.t += dt; G.waveT -= dt;
+  if (!G.endless && G.t >= GOAL && G.players.some(p => p.alive && !p.ai)) {
+    G.victory = true; G.over = true; G.ents = G.ents.filter(e => e.owner >= 0); G.shots = [];
+    say(G, -1, '¡Victoria! Habéis resistido 10 minutos'); return;
+  }
   if (G.waveT <= 0) { spawnWave(G); G.waveT = WAVE_EVERY; }
   G.aiT = (G.aiT || 0) - dt;
   if (G.aiT <= 0) { G.aiT = 2; for (const p of G.players) if (p.ai && p.alive) thinkAI(G, p); }
@@ -382,6 +390,6 @@ function tick(G, dt) {
   if (G.players.every(p => !p.alive || p.ai)) { G.over = true; say(G, -1, 'Fin de la partida. Oleada alcanzada: ' + G.wave); }
 }
 
-const api = {SIZE, EMPIRES, BUILDINGS, UNITS, TRAINS, ISLANDS, NODES, URANIUM, TRUCE, createGame, command, tick, placeError, pop, islandAt, dirOf, add, byId};
+const api = {SIZE, EMPIRES, BUILDINGS, UNITS, TRAINS, ISLANDS, NODES, URANIUM, TRUCE, GOAL, createGame, command, tick, placeError, pop, islandAt, dirOf, add, byId};
 if (typeof module !== 'undefined') module.exports = api; else root.Sim = api;
 })(this);

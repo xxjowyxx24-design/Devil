@@ -38,10 +38,18 @@ test('transporte: subir y bajar tropas', () => {
 test('20 minutos de partida sin errores; la IA construye y entrena', () => {
   const G = S.createGame({players:[{name:'Yo'}]});
   run(G, 240);
-  assert.ok(G.wave >= 3);
+  assert.ok(G.wave >= 2);
   assert.ok(G.ents.some(e => e.type === 'cuartel' && e.owner === 1), 'cuartel IA');
   const alive = G.players.filter(p => p.alive).length;
   console.log('oleada', G.wave, 'vivos a los 4 min', alive, 'entidades', G.ents.length);
   run(G, 960);
   console.log('oleada', G.wave, 'vivos a los 20 min', G.players.filter(p => p.alive).length);
+});
+
+test('primera oleada a los 2:00 y victoria a los 10:00, con opción de seguir', () => {
+  const G = game(); G.players[0].ai = false;
+  run(G, 119); assert.strictEqual(G.wave, 0); run(G, 2); assert.strictEqual(G.wave, 1);
+  for (const e of G.ents) if (e.owner === 0) { e.hp = e.max = 1e9; }
+  run(G, 481); assert.ok(G.victory && G.over);
+  S.command(G, 0, {a:'endless'}); const w = G.wave; run(G, 30); assert.ok(!G.over && G.wave > w);
 });
