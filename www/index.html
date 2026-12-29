@@ -2,7 +2,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>Imperios: Oleadas</title><link rel="stylesheet" href="style.css"></head><body>
 <canvas id="c"></canvas>
-<div id="hud" class="panel game hide"></div><div id="msg"></div>
+<div id="hud" class="panel game hide"></div><div id="msg"></div><div id="toast" class="panel hide"></div>
 <button id="bmenu" class="game hide" aria-label="Menú">☰</button>
 <div id="bar" class="game hide"><div class="row" id="sub"></div><div class="row" id="main"></div></div>
 <button id="bchat" class="game hide">💬<i id="unread" class="hide"></i></button>
@@ -19,12 +19,15 @@
       <button class="big" id="multi"><img src="art/i_rally.png" alt="">Multijugador</button>
       <button class="big" id="audio"><img src="art/i_upgrade.png" alt="">Ajustes de sonido</button>
     </div>
+    <div id="pick" class="hide"><b>Elige tu imperio</b><div class="grid" id="emps1"></div>
+      <b>Dificultad de la IA</b><div class="grid" id="diffs"></div>
+      <div class="row"><button id="go">Comenzar partida</button><button id="back2">Volver</button></div></div>
     <div id="mp" class="hide">
       <input id="code" placeholder="Código de 5 dígitos" maxlength="5" inputmode="numeric">
       <div class="row"><button id="join">Unirse</button><button id="create">Crear sala</button><button id="back">Volver</button></div>
       <p id="status"></p>
     </div>
-    <div id="lobby" class="hide"><div id="players"></div>
+    <div id="lobby" class="hide"><div id="players"></div><div class="grid" id="emps2"></div>
       <div class="row"><button id="ready">Listo</button><button id="start">Comenzar</button><button id="leave">Salir</button></div>
       <h1 id="roomcode"></h1></div>
   </div>
@@ -44,7 +47,7 @@
   <svg id="trophy" viewBox="0 0 100 100" width="110"><path d="M25 10h50v22c0 18-11 30-25 30S25 50 25 32z" fill="#f6c945" stroke="#7a5410" stroke-width="3"/><path d="M25 18H10c0 18 8 26 20 27M75 18h15c0 18-8 26-20 27" fill="none" stroke="#d9a32b" stroke-width="6"/><path d="M44 61h12v16H44z" fill="#c98f22"/><path d="M30 77h40v13H30z" fill="#8a5a2a"/><path d="M50 20l4 9 10 1-8 7 3 10-9-6-9 6 3-10-8-7 10-1z" fill="#fff3b0"/></svg>
   <img id="broken" src="art/i_attack_off.png" alt="" width="110">
   <h1 id="endtitle"></h1><p id="endtext"></p>
-  <button class="big" id="more">Seguir en modo infinito</button><button class="big" id="exit">Menú principal</button></div></div>
+  <button class="big" id="more">Seguir mirando</button><button class="big" id="exit">Menú principal</button></div></div>
 
 <script src="sim.js"></script><script src="net.js"></script><script src="sound.js"></script><script src="render.js"></script><script src="game.js"></script>
 </body></html>

@@ -44,9 +44,9 @@ test('sala con código: unirse, listo, chat, comenzar, órdenes y estado', {time
   const g = await Net.join(code, 'Beto', B.on, urls);
   assert.strictEqual((await B.find('room')).you, 1);
   h.start(); await A.find('error');
-  h.ready(); await g.ready(); await new Promise(r => setTimeout(r, 200));
+  await g.empire(0); h.empire(0); h.ready(); await g.ready(); await new Promise(r => setTimeout(r, 200));
   await g.chat('hola'); assert.strictEqual((await A.find('chat')).text, 'hola'); assert.strictEqual((await B.find('chat')).name, 'Beto');
-  h.start(); await B.find('start');
+  h.start(); assert.deepStrictEqual((await B.find('start')).players.slice(0, 2).map(p => p.emp), [0, 0]);
   await g.cmd({a:'hero'}); assert.deepStrictEqual((await A.find('cmd')).c, {a:'hero'});
   h.state({big:'x'.repeat(50000)}); assert.strictEqual((await B.find('state')).s.big.length, 50000);
   h.close(); await B.find('closed'); g.close(); await new Promise(r => setTimeout(r, 200)); b.stop();

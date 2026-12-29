@@ -13,6 +13,11 @@ function tone(v, type, f0, f1, dur, delay) { const at = ac.currentTime + (delay 
 function noise(v, freq, dur, delay) { const at = ac.currentTime + (delay || 0), s = ac.createBufferSource(), f = ac.createBiquadFilter(); s.buffer = noiseBuf; f.type = 'bandpass'; f.frequency.value = freq; f.connect(ac.destination);
   const a = ac.createGain(); a.gain.setValueAtTime(v * 2, at); a.gain.exponentialRampToValueAtTime(0.001, at + dur); s.connect(a).connect(f); s.start(at); s.stop(at + dur); }
 const SOUNDS = {
+  coin:['efectos', 150, v => { tone(v, 'sine', 1300, 1300, 0.08); tone(v, 'sine', 1750, 1750, 0.15, 0.08); }],
+  flag:['efectos', 150, v => { noise(v, 700, 0.15); tone(v, 'triangle', 500, 800, 0.15); }],
+  splash:['efectos', 500, v => { noise(v, 600, 0.5); noise(v * 0.7, 1500, 0.3, 0.1); }],
+  place:['efectos', 120, v => { noise(v, 250, 0.15); tone(v, 'sine', 160, 70, 0.15); }],
+  holy:['tropas', 600, v => [330, 415, 494].forEach(f => tone(v, 'sine', f, f * 1.02, 0.5))],
   click:['efectos', 60, v => tone(v, 'triangle', 700, 500, 0.06)],
   step:['tropas', 280, v => noise(v * 0.4, 300, 0.05)],
   melee:['tropas', 220, v => { noise(v, 3000, 0.09); tone(v * 0.5, 'square', 900, 600, 0.08); }],

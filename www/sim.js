@@ -25,16 +25,17 @@ const BUILDINGS = {
  aserradero:  {name:'Aserradero',   cost:[60,0,0],    hp:400,  size:2, h:22, time:10, res:'wood', rate:7, on:'forest'},
  minaoro:     {name:'Mina de Oro',  cost:[100,0,0],   hp:400,  size:2, h:24, time:12, res:'gold', rate:5, on:'gold'},
  minapiedra:  {name:'Mina de Piedra',cost:[80,0,0],   hp:400,  size:2, h:24, time:12, res:'stone',rate:5, on:'stone'},
- minauranio:  {name:'Mina de Uranio',cost:[200,200,100],hp:1000,size:2,h:28, time:30, res:'uranium',rate:10/60, on:'uranium'},
+ minauranio:  {name:'Mina de Uranio',cost:[200,200,100],hp:1000,size:2,h:28, time:30, res:'uranium',rate:20/60, on:'uranium'},
  puerto:      {name:'Puerto',       cost:[120,0,0],   hp:700,  size:3, h:12, time:15, on:'coast'},
  portal:      {name:'Portal de Invocación', cost:[200,300,200], hp:1200, size:3, h:60, time:30}
 };
 const UNITS = {
- aldeano:  {name:'Aldeano',   cost:[0,0,50],  hp:60,   dmg:4,   range:0.9, cd:1.2, speed:2.4, time:8},
- arquero:  {name:'Arquero',   cost:[40,0,30], hp:70,   dmg:10,  range:5.5, cd:1.3, speed:2.4, time:10},
- espada:   {name:'Espada y Escudo', cost:[20,0,50], hp:140, dmg:14, range:0.9, cd:1.1, speed:2.3, time:10},
- piquero:  {name:'Piquero',   cost:[50,0,20], hp:110,  dmg:12,  range:1.4, cd:1.3, speed:2.2, time:10, vsBig:2.5},
- caballero:{name:'Caballero', cost:[60,0,90], hp:200,  dmg:18,  range:0.9, ranged:4.5, cd:1.2, speed:3.8, time:16},
+ aldeano:  {name:'Aldeano',   cost:[0,0,50],  hp:60,   dmg:5,   range:0.9, cd:1.2, speed:2.4, time:8},
+ arquero:  {name:'Arquero',   cost:[40,0,30], hp:70,   dmg:12,  range:5.5, cd:1.3, speed:2.4, time:10},
+ espada:   {name:'Espada y Escudo', cost:[20,0,50], hp:140, dmg:17, range:0.9, cd:1.1, speed:2.3, time:10},
+ piquero:  {name:'Piquero',   cost:[50,0,20], hp:110,  dmg:15,  range:1.4, cd:1.3, speed:2.2, time:10, vsBig:2.5},
+ heroe:    {name:'Héroe',     cost:[50,0,150], hp:210,  dmg:26,  range:0.9, cd:1.0, speed:2.4, time:25},
+ caballero:{name:'Caballero', cost:[60,0,90], hp:200,  dmg:22,  range:0.9, ranged:4.5, cd:1.2, speed:3.8, time:16},
  barco:    {name:'Barco de Transporte', cost:[150,0,0], hp:500, dmg:0, range:0, cd:1, speed:4, time:15, naval:true, cap:30},
  dios:     {name:'Super Dios', cost:[0,0,0],  hp:8000, dmg:200, range:1.8, cd:1.5, speed:2, time:60, big:true},
  sombra:   {name:'Saqueador de las Sombras', hp:50,  dmg:8,  range:0.9, cd:0.9, speed:3.2, bounty:4},
@@ -42,9 +43,15 @@ const UNITS = {
  cultista: {name:'Cultista Oscuro', hp:70,  dmg:12, range:5,   cd:1.6, speed:1.9, bounty:8},
  jefe:     {name:'Jefe de Asedio',  hp:1800,dmg:70, range:1.6, cd:2.0, speed:1.2, big:true, bounty:120}
 };
-const TRAINS = {ayuntamiento:['aldeano'], cuartel:['arquero','espada','piquero','caballero'], puerto:['barco']};
-const FIRST_WAVE = 120, WAVE_EVERY = 75, TRUCE = 600, GOAL = 600;
+const TRAINS = {ayuntamiento:['aldeano'], cuartel:['arquero','espada','piquero','caballero','heroe'], puerto:['barco']};
+const FIRST_WAVE = 120, WAVE_EVERY = 120, TRUCE = 600, TIER_TIME = 180, MAX_POP = 50;
+const TIER_MUL = [1, 1.25, 1.5], TIER_SPEED = [1, 1.25, 1.5];
+/* Valor de cada recurso (inverso a lo que cuesta producirlo): así el cambio es justo. */
+const VALUE = {wood:5, stone:7, gold:7}, RES_ES = {wood:'madera', stone:'piedra', gold:'oro'};
+const exchangeGet = (give, want) => Math.floor(100 * VALUE[give] / VALUE[want]);
+const BRIDGE_COST = [200,100,0];
 
+const PCOLORS = ['#ffd21f','#35d07f','#3aa8ff','#ff4b3e','#c6ccd8','#ff77b7'];
 const ISLANDS = [];
 for (let i = 0; i < 6; i++) {
   const a = -Math.PI * 3 / 4 + i * Math.PI / 3;
@@ -62,10 +69,10 @@ const NODES = [0,1,2,3,4,5].map(nodesFor);
 const URANIUM = [{x:C,y:C-6},{x:C-6,y:C+4},{x:C+6,y:C+4}];
 
 function createGame(opts) {
-  const G = {t:0, nextId:1, wave:0, waveT:FIRST_WAVE, endless:false, victory:false, players:[], ents:[], shots:[], msgs:[], over:false, rnd: opts.seed || 12345};
+  const G = {t:0, nextId:1, wave:0, waveT:FIRST_WAVE, war:false, winner:-1, diff:['facil','normal','experto'].includes(opts.diff) ? opts.diff : 'normal', bridges:[], offers:[], players:[], ents:[], shots:[], msgs:[], over:false, rnd: opts.seed || 12345};
   for (let i = 0; i < 6; i++) {
     const p = opts.players[i] || {name:'IA ' + EMPIRES[i].name, ai:true};
-    G.players.push({i, name:p.name, ai:!!p.ai, wood:420, stone:350, gold:500, uranium:0, alive:true, hero:false});
+    G.players.push({i, name:p.name, ai:!!p.ai, emp: p.emp >= 0 && p.emp < 6 ? p.emp | 0 : i, wood:420, stone:350, gold:500, uranium:0, alive:true, hero:false});
     const s = ISLANDS[i];
     add(G, 'b', 'ayuntamiento', i, s.x, s.y, true);
     for (let k = 0; k < 4; k++) add(G, 'u', 'aldeano', i, s.x - 2 + k, s.y + 4, true);
@@ -76,7 +83,7 @@ function rand(G) { G.rnd = (G.rnd * 16807) % 2147483647; return G.rnd / 21474836
 function add(G, k, type, owner, x, y, done) {
   const d = k === 'b' ? BUILDINGS[type] : UNITS[type];
   const e = {id:G.nextId++, k, type, owner, x, y, hp:d.hp, max:d.hp, cd:0};
-  if (k === 'b') { e.prog = done ? 1 : 0; e.queue = []; if (!done) e.hp = d.hp * 0.1; }
+  if (k === 'b') { e.prog = done ? 1 : 0; e.tier = 1; e.born = done ? G.t : -1; e.queue = []; if (!done) e.hp = d.hp * 0.1; }
   else { e.dir = 4; e.anim = 'idle'; e.order = null; if (d.cap) e.cargo = []; }
   G.ents.push(e);
   return e;
@@ -93,7 +100,7 @@ function pop(G, i) {
       for (const u of all) if (u.type !== 'barco' && u.type !== 'dios') { if (u.bonus) bonus++; else used++; }
     }
   }
-  return {used, cap: Math.min(30, cap), bonus};
+  return {used, cap: Math.min(MAX_POP, cap), bonus};
 }
 const canPay = (p, c) => p.wood >= c[0] && p.stone >= c[1] && p.gold >= c[2];
 const pay = (p, c) => { p.wood -= c[0]; p.stone -= c[1]; p.gold -= c[2]; };
@@ -105,7 +112,7 @@ function placeError(G, i, type, x, y) {
   if (!p.alive) return 'Has sido eliminado';
   const isl = islandAt(x, y);
   if (d.on === 'uranium') {
-    if (!p.hero) return 'Requiere la mejora de Héroe (Ayuntamiento)';
+    if (!p.hero) return 'Necesitas entrenar un Héroe en el Cuartel';
     if (!URANIUM.some(u => dist(u, {x, y}) < 2)) return 'Debe ir sobre una grieta de Uranio';
   } else if (isl === 6) return 'En la isla central solo se permiten Minas de Uranio';
   else if (d.on === 'coast') {
@@ -122,14 +129,79 @@ function placeError(G, i, type, x, y) {
   return null;
 }
 
+function swap(a, b, give, want, get) { a[give] -= 100; b[give] += 100; b[want] -= get; a[want] += get; }
+function wallLine(x, y, x2, y2) {
+  let a = Math.round(x), b = Math.round(y); const c = Math.round(x2), d = Math.round(y2), out = [{x:a, y:b}];
+  while ((a !== c || b !== d) && out.length < 40) { if (Math.abs(c - a) >= Math.abs(d - b)) a += Math.sign(c - a); else b += Math.sign(d - b); out.push({x:a, y:b}); }
+  return out;
+}
+/* ---------- puentes ---------- */
+function segDist(x, y, s) {
+  const dx = s.x2 - s.x1, dy = s.y2 - s.y1, k = Math.max(0, Math.min(1, ((x - s.x1) * dx + (y - s.y1) * dy) / (dx * dx + dy * dy)));
+  return Math.hypot(x - s.x1 - dx * k, y - s.y1 - dy * k);
+}
+const onLand = (G, x, y) => islandAt(x, y) >= 0 || G.bridges.some(s => segDist(x, y, s) < 1);
+/* Saltos desde la isla t a cada isla a través de puentes. */
+function hops(G, t) {
+  const d = {[t]:0}, q = [t];
+  while (q.length) { const a = q.shift(); for (const s of G.bridges) { const b = s.a === a ? s.b : s.b === a ? s.a : -1; if (b >= 0 && d[b] === undefined) { d[b] = d[a] + 1; q.push(b); } } }
+  return d;
+}
+const nearIsland = (x, y) => ISLANDS.reduce((m, s, n) => Math.hypot(x - s.x, y - s.y) - s.r < Math.hypot(x - ISLANDS[m].x, y - ISLANDS[m].y) - ISLANDS[m].r ? n : m, 0);
+const adjacent = (a, b) => a !== b && dist(ISLANDS[a], ISLANDS[b]) - ISLANDS[a].r - ISLANDS[b].r <= 14;
+function bridgePlan(G, i, x, y) {
+  const b = nearIsland(x, y), net = Object.keys(hops(G, i)).map(Number);
+  const a = net.filter(n => adjacent(n, b)).sort((m, n) => dist(ISLANDS[m], ISLANDS[b]) - dist(ISLANDS[n], ISLANDS[b]))[0];
+  if (a === undefined) return null;
+  const A = ISLANDS[a], B = ISLANDS[b], l = dist(A, B), ux = (B.x - A.x) / l, uy = (B.y - A.y) / l;
+  return {a, b, owner:i, x1:A.x + ux * (A.r - 1), y1:A.y + uy * (A.r - 1), x2:B.x - ux * (B.r - 1), y2:B.y - uy * (B.r - 1)};
+}
+function bridgeError(G, i, x, y) {
+  const b = nearIsland(x, y), p = G.players[i];
+  if (!p.alive) return 'Has sido eliminado';
+  if (hops(G, i)[b] !== undefined) return 'Ya tienes paso a esa isla: toca otra';
+  if (b === 6 && G.t < TRUCE) return 'A la isla central solo se llega en barco hasta el minuto 10';
+  if (!bridgePlan(G, i, x, y)) return 'Demasiado lejos: construye primero un puente a una isla vecina';
+  if (!canPay(p, BRIDGE_COST)) return 'El puente cuesta 200 de madera y 100 de piedra';
+  return null;
+}
+/* Siguiente punto para ir por tierra hasta (x,y), cruzando puentes. */
+function route(G, u, x, y) {
+  const goal = {x, y}, ti = islandAt(x, y);
+  if (ti < 0 || !G.bridges.length) return goal;
+  const ci = islandAt(u.x, u.y), d = hops(G, ti);
+  if (ci === ti) return goal;
+  if (ci < 0) {
+    const s = G.bridges.find(s => segDist(u.x, u.y, s) < 1);
+    if (!s || d[s.a] === undefined) return goal;
+    return d[s.a] < d[s.b] ? {x:s.x1, y:s.y1} : {x:s.x2, y:s.y2};
+  }
+  for (const s of G.bridges) {
+    const fwd = s.a === ci && d[s.b] === d[ci] - 1, back = s.b === ci && d[s.a] === d[ci] - 1;
+    if (!fwd && !back) continue;
+    const A = fwd ? {x:s.x1, y:s.y1} : {x:s.x2, y:s.y2}, B = fwd ? {x:s.x2, y:s.y2} : {x:s.x1, y:s.y1};
+    return segDist(u.x, u.y, s) < 0.6 ? B : A;
+  }
+  return goal;
+}
+
 /* Órdenes de jugadores (también las que llegan por red): se validan aquí. */
 function command(G, i, c) {
   const p = G.players[i];
   if (!p || !c) return;
-  if (c.a === 'endless') { if (G.victory) { G.victory = false; G.over = false; G.endless = true; G.waveT = 20; } return; }
   if (G.over) return;
   const mine = (c.ids || []).map(id => byId(G, id)).filter(e => e && e.owner === i);
-  if (c.a === 'build') {
+  if (c.a === 'build' && c.type === 'muro' && Number.isFinite(c.x2)) {
+    let n = 0, err = null;
+    const builders = mine.filter(u => u.type === 'aldeano');
+    for (const t of wallLine(c.x, c.y, c.x2, c.y2)) {
+      const e = placeError(G, i, 'muro', t.x, t.y);
+      if (e) { err = e; continue; }
+      pay(p, BUILDINGS.muro.cost); const b = add(G, 'b', 'muro', i, t.x, t.y, false);
+      if (!n++) for (const u of builders.length ? builders : G.ents.filter(u => u.owner === i && u.type === 'aldeano' && !u.order).slice(0, 3)) u.order = {a:'build', target:b.id};
+    }
+    if (err) say(G, i, n ? 'Muro incompleto: ' + err : err);
+  } else if (c.a === 'build') {
     const x = Math.round(c.x), y = Math.round(c.y);
     const err = placeError(G, i, c.type, x, y);
     if (err) return say(G, i, err);
@@ -149,23 +221,47 @@ function command(G, i, c) {
     if (b.queue.length >= 5) return;
     pay(p, d.cost);
     b.queue.push({type:c.type, left:d.time, total:d.time, bonus: bonus && c.type !== 'barco'});
-  } else if (c.a === 'hero') {
-    if (p.hero) return;
-    if (!canPay(p, [0,0,300])) return say(G, i, 'La mejora de Héroe cuesta 300 de oro');
-    p.gold -= 300; p.hero = true; say(G, i, 'Mejora de Héroe completada');
   } else if (c.a === 'summon') {
     const b = mine[0];
     if (!b || b.type !== 'portal' || b.prog < 1) return;
     if (p.uranium < 100) return say(G, i, 'Necesitas 100 de Uranio');
     if (G.ents.some(e => e.owner === i && e.type === 'dios') || b.queue.length) return say(G, i, 'Solo un Super Dios por jugador');
     p.uranium -= 100; b.queue.push({type:'dios', left:60, total:60});
-    say(G, -1, p.name + ' está invocando a ' + EMPIRES[i].god);
+    say(G, -1, p.name + ' está invocando a ' + EMPIRES[p.emp].god);
+  } else if (c.a === 'accept') {
+    const o = G.offers.find(o => o.id === c.offer && o.to === i);
+    if (!o || G.t >= TRUCE) return;
+    const from = G.players[o.from];
+    if (from[o.give] < 100) return say(G, i, 'Ya no tiene esos recursos');
+    if (p[o.want] < o.get) return say(G, i, 'Te faltan ' + Math.ceil(o.get - p[o.want]) + ' de ' + RES_ES[o.want]);
+    swap(from, p, o.give, o.want, o.get); G.offers = G.offers.filter(q => q !== o);
+    say(G, from.i, p.name + ' acepta tu cambio'); say(G, i, 'Cambio hecho');
   } else if (c.a === 'trade') {
-    const to = G.players[c.to], k = c.res;
-    if (!to || to === p || !to.alive || !['wood','stone','gold'].includes(k)) return;
-    if (!G.ents.some(e => e.owner === i && e.type === 'mercado' && e.prog >= 1)) return say(G, i, 'Necesitas un Mercado');
-    if (p[k] < 100) return say(G, i, 'Recursos insuficientes');
-    p[k] -= 100; to[k] += 100; say(G, to.i, p.name + ' te envía 100 de ' + {wood:'madera', stone:'piedra', gold:'oro'}[k]);
+    if (G.t >= TRUCE) return say(G, i, 'El comercio terminó en el minuto 10');
+        if (!G.ents.some(e => e.owner === i && e.type === 'mercado' && e.prog >= 1)) return say(G, i, 'Necesitas un Mercado');
+    const {give, want} = c;
+    if (!VALUE.hasOwnProperty(give) || !VALUE.hasOwnProperty(want) || give === want) return;
+    if (p[give] < 100) return say(G, i, 'Necesitas 100 de ' + RES_ES[give]);
+    const get = exchangeGet(give, want);
+    if (c.to === undefined) { p[give] -= 100; p[want] += get; return say(G, i, 'Mercado: 100 de ' + RES_ES[give] + ' por ' + get + ' de ' + RES_ES[want]); }
+    const to = G.players[c.to];
+    if (!to || to === p || !to.alive) return;
+    if (to.ai) {
+      if (to[want] < get + 100) return say(G, i, to.name + ' rechaza el cambio');
+      swap(p, to, give, want, get); return say(G, i, to.name + ' acepta: recibes ' + get + ' de ' + RES_ES[want]);
+    }
+    G.offers = G.offers.filter(o => !(o.from === i && o.to === to.i));
+    G.offers.push({id:G.nextId++, from:i, to:to.i, give, want, get, t:G.t});
+    say(G, to.i, p.name + ' ofrece 100 de ' + RES_ES[give] + ' por ' + get + ' de ' + RES_ES[want] + ' (mira COMERCIAR)');
+  } else if (c.a === 'bridge') {
+    const x = Number(c.x), y = Number(c.y), err = bridgeError(G, i, x, y);
+    if (err) return say(G, i, err);
+    pay(p, BRIDGE_COST); const br = bridgePlan(G, i, x, y);
+    G.bridges.push(br); say(G, i, 'Puente construido');
+  } else if (c.a === 'rally') {
+    for (const b of mine) if (b.k === 'b') b.rally = {x:Number(c.x), y:Number(c.y)};
+  } else if (c.a === 'auto') {
+    for (const u of mine) if (u.k === 'u' && u.type !== 'aldeano' && u.type !== 'barco') u.order = {a:'auto'};
   } else if (c.a === 'demolish') {
     for (const b of mine) if (b.k === 'b' && b.type !== 'ayuntamiento') b.hp = 0;
   } else if (c.a === 'unload') {
@@ -173,7 +269,8 @@ function command(G, i, c) {
   } else {
     mine.filter(e => e.k === 'u').forEach((u, n) => {
       const off = {x:(n % 5) * 0.7 - 1.4, y: Math.floor(n / 5) * 0.7};
-      const to = {x: Number(c.x) + off.x, y: Number(c.y) + off.y};
+      let to = {x: Number(c.x) + off.x, y: Number(c.y) + off.y};
+      if (u.type === 'barco') { const n = islandAt(to.x, to.y); if (n >= 0) to = shore(n, to, 1.2); }
       if (c.a === 'stop') u.order = null;
       else if (c.a === 'hold') u.order = {a:'hold'};
       else if (c.a === 'move') u.order = {a:'move', ...to};
@@ -192,7 +289,7 @@ function unload(G, s) {
   s.cargo.forEach((u, n) => {
     u.x = q.x + Math.cos(a) * (q.r - 1.5 - Math.floor(n / 6) * 0.6) + (n % 6 - 3) * 0.3 * -Math.sin(a);
     u.y = q.y + Math.sin(a) * (q.r - 1.5 - Math.floor(n / 6) * 0.6) + (n % 6 - 3) * 0.3 * Math.cos(a);
-    u.order = null; G.ents.push(u);
+    u.order = null; u.boarded = false; G.ents.push(u);
   });
   s.cargo = [];
 }
@@ -200,23 +297,42 @@ function unload(G, s) {
 function hostile(G, a, b) {
   if (a.owner === b.owner) return false;
   if (a.owner < 0 || b.owner < 0) return !(islandAt(b.x, b.y) === 6 && G.t < TRUCE);
-  // Cooperativo: entre jugadores solo se pueden atacar las minas de uranio tras la tregua.
-  return b.type === 'minauranio' && G.t >= TRUCE;
+  // Cooperativo durante la tregua; después, todos contra todos.
+  return G.t >= TRUCE;
 }
 /* Dirección 0..7 = N,NE,E,SE,S,SW,W,NW en pantalla isométrica. */
 function dirOf(dx, dy) {
   const sx = dx - dy, sy = (dx + dy) / 2;
   return (Math.round(Math.atan2(sx, -sy) / (Math.PI / 4)) + 8) % 8;
 }
+/* Punto de la orilla de la isla n en dirección a q (off > 0: en el agua). */
+function shore(n, q, off) { const s = ISLANDS[n], a = Math.atan2(q.y - s.y, q.x - s.x); return {x:s.x + Math.cos(a) * (s.r + off), y:s.y + Math.sin(a) * (s.r + off)}; }
+/* Navegación: rodea las islas que se interponen. */
+function sail(G, u, x, y, dt) {
+  let dx = x - u.x, dy = y - u.y; const l = Math.hypot(dx, dy);
+  if (l < 0.3) return true;
+  dx /= l; dy /= l;
+  const s = Math.min(l, UNITS.barco.speed * dt);
+  for (const q of ISLANDS) {
+    const rx = u.x - q.x, ry = u.y - q.y, d = Math.hypot(rx, ry) || 1;
+    if (Math.hypot(u.x + dx * s - q.x, u.y + dy * s - q.y) < q.r + 0.8) {
+      let tx = -ry / d, ty = rx / d; if (tx * dx + ty * dy < 0) { tx = -tx; ty = -ty; }
+      const out = d < q.r + 0.9 ? 0.4 : 0; dx = tx + rx / d * out; dy = ty + ry / d * out; break;
+    }
+  }
+  u.dir = dirOf(dx, dy); u.anim = 'walk'; u.x += dx * s; u.y += dy * s;
+  return false;
+}
 function stepTo(G, u, x, y, dt) {
-  const d = UNITS[u.type], dx = x - u.x, dy = y - u.y, l = Math.hypot(dx, dy);
-  if (l < 0.15) return true;
+  const d = UNITS[u.type];
+  if (Math.hypot(x - u.x, y - u.y) < 0.15) return true;
+  const w = u.owner >= 0 ? route(G, u, x, y) : {x, y}, dx = w.x - u.x, dy = w.y - u.y, l = Math.hypot(dx, dy) || 1;
   const s = Math.min(l, d.speed * dt), nx = u.x + dx / l * s, ny = u.y + dy / l * s;
   u.dir = dirOf(dx, dy); u.anim = 'walk';
-  const land = islandAt(nx, ny) >= 0;
-  if (u.owner >= 0 && (d.naval ? land : !land)) { u.anim = 'idle'; return true; }
-  if (u.owner < 0) {
-    const wall = G.ents.find(e => e.k === 'b' && (e.type === 'muro' || e.type === 'puerta' || e.type === 'torreon') && Math.abs(e.x - nx) < 0.7 && Math.abs(e.y - ny) < 0.7);
+  const land = onLand(G, nx, ny);
+  if (u.owner >= 0 && !land) { u.anim = 'idle'; return true; }
+  {
+    const wall = G.ents.find(e => e.k === 'b' && hostile(G, u, e) && (e.type === 'muro' || e.type === 'puerta' || e.type === 'torreon') && Math.abs(e.x - nx) < 0.7 && Math.abs(e.y - ny) < 0.7);
     if (wall) { u.block = wall.id; return false; }
   }
   u.x = nx; u.y = ny;
@@ -260,7 +376,7 @@ function thinkUnit(G, u, dt) {
     if (t && !strike(G, u, t, dt)) stepTo(G, u, t.x, t.y, dt);
     return;
   }
-  if (d.naval) { if (o && o.a !== 'hold' && stepTo(G, u, o.x, o.y, dt)) u.order = null; return; }
+  if (d.naval) { if (o && o.a !== 'hold' && sail(G, u, o.x, o.y, dt)) u.order = null; return; }
   if (!o || o.a === 'hold' || o.a === 'attackmove' || o.a === 'patrol') {
     const t = u.type === 'aldeano' ? nearest(G, u, 1.5) : nearest(G, u, o && o.a === 'hold' ? (d.ranged || d.range) + 0.5 : Math.max(4.5, d.ranged || d.range));
     if (t) { if (!strike(G, u, t, dt) && !(o && o.a === 'hold')) stepTo(G, u, t.x, t.y, dt); return; }
@@ -270,6 +386,12 @@ function thinkUnit(G, u, dt) {
       const b = G.ents.find(e => e.k === 'b' && e.owner === u.owner && (e.prog < 1 || e.hp < e.max) && islandAt(e.x, e.y) === islandAt(u.x, u.y));
       if (b) u.order = {a:'build', target:b.id};
     }
+    return;
+  }
+  if (o.a === 'auto') {
+    const net = hops(G, Math.max(0, islandAt(u.x, u.y)));
+    const t = nearest(G, u, 200, e => net[islandAt(e.x, e.y)] !== undefined);
+    if (t && !strike(G, u, t, dt)) stepTo(G, u, t.x, t.y, dt);
     return;
   }
   if (o.a === 'move' || o.a === 'attackmove') { if (stepTo(G, u, o.x, o.y, dt)) u.order = null; }
@@ -290,8 +412,8 @@ function thinkUnit(G, u, dt) {
     if (!s || !s.cargo || s.owner !== u.owner || s.cargo.length >= 30) { u.order = null; return; }
     if (dist(u, s) < 3.5) { u.order = null; u.boarded = true; s.cargo.push(u); }
     else {
-      const q = ISLANDS[islandAt(u.x, u.y)];
-      if (stepTo(G, u, s.x, s.y, dt) && q) u.anim = 'idle';
+      const n = islandAt(u.x, u.y), to = n >= 0 ? shore(n, s, -0.3) : s;
+      if (stepTo(G, u, to.x, to.y, dt)) u.anim = 'idle';
     }
   }
 }
@@ -300,20 +422,24 @@ function thinkBuilding(G, b, dt) {
   const d = BUILDINGS[b.type], p = G.players[b.owner];
   if (d.on === 'uranium' && b.prog < 1) { b.prog = Math.min(1, b.prog + dt / d.time); b.hp = Math.min(b.max, b.hp + b.max * dt / d.time); }
   if (b.prog < 1) return;
-  if (d.res) p[d.res] = Math.min(d.res === 'uranium' ? 100 : 99999, p[d.res] + d.rate * dt);
+  if (b.born < 0) b.born = G.t;
+  const tier = 1 + Math.min(2, Math.floor((G.t - b.born) / TIER_TIME));
+  if (tier > b.tier) { const max = d.hp * TIER_MUL[tier - 1]; b.hp += max - b.max; b.max = max; b.tier = tier; say(G, b.owner, d.name + ' sube a nivel ' + tier); }
+  const mul = TIER_MUL[b.tier - 1];
+  if (d.res) p[d.res] = Math.min(d.res === 'uranium' ? 100 : 99999, p[d.res] + d.rate * mul * dt);
   if (d.range) {
     b.cd -= dt;
     if (b.cd <= 0) {
-      const ts = G.ents.filter(e => e.k === 'u' && e.owner < 0 && e.hp > 0 && dist(b, e) < d.range).sort((a, c) => dist(b, a) - dist(b, c)).slice(0, d.targets);
+      const ts = G.ents.filter(e => e.k === 'u' && e.hp > 0 && hostile(G, b, e) && dist(b, e) < d.range).sort((a, c) => dist(b, a) - dist(b, c)).slice(0, d.targets);
       if (ts.length) {
         b.cd = d.cd;
-        for (const t of ts) { hit(G, b, t, d.dmg); G.shots.push({x:b.x, y:b.y, tx:t.x, ty:t.y, t:G.t, h:d.h, big:!!d.area}); }
+        for (const t of ts) { hit(G, b, t, d.dmg * mul); G.shots.push({x:b.x, y:b.y, tx:t.x, ty:t.y, t:G.t, h:d.h, big:!!d.area}); }
       }
     }
   }
   const q = b.queue[0];
   if (q) {
-    q.left -= dt;
+    q.left -= dt * TIER_SPEED[b.tier - 1];
     if (q.left <= 0) {
       b.queue.shift();
       const s = ISLANDS[Math.max(0, islandAt(b.x, b.y))];
@@ -322,57 +448,99 @@ function thinkBuilding(G, b, dt) {
       else if (islandAt(x, y) < 0) { x = (b.x + s.x) / 2; y = (b.y + s.y) / 2; }
       const u = add(G, 'u', q.type, b.owner, x, y);
       if (q.bonus) u.bonus = true;
+      if (q.type === 'heroe') p.hero = true;
+      if (b.rally) { const n = islandAt(b.rally.x, b.rally.y), to = q.type === 'barco' && n >= 0 ? shore(n, b.rally, 1.2) : b.rally; u.order = {a:q.type === 'aldeano' || q.type === 'barco' ? 'move' : 'attackmove', x:to.x, y:to.y}; }
     }
   }
 }
 
 function spawnWave(G) {
   G.wave++;
-  const n = G.wave;
+  const n = G.wave, mult = 1 + (n - 1) * 0.08;
   say(G, -1, '¡Oleada ' + n + '!');
-  const mult = 1 + (n - 1) * 0.12;
-  const spawn = (type, isl) => {
+  const spawn = (type, isl, k) => {
     const s = ISLANDS[isl], a = rand(G) * Math.PI * 2;
     const e = add(G, 'u', type, -1, s.x + Math.cos(a) * (s.r - 0.5), s.y + Math.sin(a) * (s.r - 0.5));
-    e.hp = e.max = Math.round(e.max * mult); e.home = isl;
+    e.hp = e.max = Math.round(e.max * k); e.home = isl;
   };
   G.players.forEach(p => {
     if (!p.alive) return;
-    const count = Math.min(40, 1 + n);
-    for (let k = 0; k < count; k++) spawn(n >= 4 && k % 6 === 5 ? 'golem' : n >= 3 && k % 4 === 3 ? 'cultista' : 'sombra', p.i);
-    if (n % 5 === 0) spawn('jefe', p.i);
+    for (let k = 0; k < Math.min(10, 2 + n); k++) spawn(n >= 3 && k === 0 ? 'golem' : n >= 2 && k % 4 === 3 ? 'cultista' : 'sombra', p.i, mult);
+    if (n === 4) spawn('jefe', p.i, 0.5);
   });
-  if (G.t >= TRUCE) for (let k = 0; k < Math.min(20, n); k++) spawn('cultista', 6);
 }
 
-/* IA compañera: economía, casas, cuartel, torres y ejército. */
+/* IA compañera. Fácil: economía. Normal: ataca en guerra. Experto: ejército temprano e invasiones continuas. */
+const AI = {
+  facil:  {villagers:6, army:8,  queue:1, towers:3, heroAt:420, prepare:840, board:8, income:0},
+  normal: {villagers:5, army:24, queue:2, towers:4, heroAt:200, prepare:420, board:6, income:0},
+  experto:{villagers:8, army:40, queue:4, towers:5, heroAt:90,  prepare:240, board:4, income:1.5}
+};
 function thinkAI(G, p) {
   const i = p.i, mine = G.ents.filter(e => e.owner === i), has = t => mine.filter(e => e.type === t).length;
-  const s = ISLANDS[i], n = NODES[i];
+  const s = ISLANDS[i], n = NODES[i], cfg = AI[G.diff];
+  p.wood += cfg.income * 2; p.stone += cfg.income; p.gold += cfg.income * 2; // cada 2 s
   const tryBuild = (type, x, y) => {
     for (let r = 0; r < 4; r++) for (let dx = -r; dx <= r; dx++) for (let dy = -r; dy <= r; dy++)
       if (!placeError(G, i, type, x + dx, y + dy)) { command(G, i, {a:'build', type, x:x + dx, y:y + dy}); return true; }
     return false;
   };
+  const house = () => { for (let k = 0; k < 16; k++) if (tryBuild('casa', Math.round(s.x + Math.cos(k * 0.9) * (6 + k % 3 * 2.5)), Math.round(s.y + Math.sin(k * 0.9) * (6 + k % 3 * 2.5)))) return; };
   const pp = pop(G, i), bar = mine.find(e => e.type === 'cuartel' && e.prog >= 1), th = mine.find(e => e.type === 'ayuntamiento');
+  const army = mine.filter(e => e.k === 'u' && e.type !== 'aldeano' && e.type !== 'barco').length;
   if (!has('aserradero')) tryBuild('aserradero', n.forest.x, n.forest.y);
   else if (!has('minaoro')) tryBuild('minaoro', n.gold.x, n.gold.y);
   else if (!has('minapiedra')) tryBuild('minapiedra', n.stone.x, n.stone.y);
   else if (!has('cuartel')) tryBuild('cuartel', s.x + 5, s.y - 1);
-  else if (pp.used >= pp.cap - 1 && pp.cap < 30) tryBuild('casa', s.x - 6, s.y - 3);
-  else if (has('flechas') < 4) tryBuild('flechas', s.x + [6,-6,0,0][has('flechas')], s.y + [6,-6,8,-8][has('flechas')]);
-  if (th && has('aldeano') < 4 && pp.used < pp.cap) command(G, i, {a:'train', type:'aldeano', ids:[th.id]});
-  if (bar && pp.used < pp.cap && bar.queue.length < 2) command(G, i, {a:'train', type:['espada','arquero','piquero','caballero'][Math.floor(rand(G) * 4)], ids:[bar.id]});
+  else if (pp.used >= pp.cap - 2 && pp.cap < MAX_POP && army < cfg.army) house();
+  else if (has('flechas') < cfg.towers) tryBuild('flechas', s.x + [6,-6,0,0,7][has('flechas')], s.y + [6,-6,8,-8,0][has('flechas')]);
+  if (th && !th.queue.length && has('aldeano') < cfg.villagers && pp.used < pp.cap) command(G, i, {a:'train', type:'aldeano', ids:[th.id]});
+  if (bar && pp.used < pp.cap && bar.queue.length < cfg.queue && army < cfg.army && canPay(p, [60,0,90]))
+    command(G, i, {a:'train', type:!has('heroe') && G.t > cfg.heroAt ? 'heroe' : ['espada','arquero','piquero','caballero'][Math.floor(rand(G) * 4)], ids:[bar.id]});
+  if (G.t > cfg.prepare) invade(G, p, mine, cfg.board);
+}
+
+/* IA: Puerto, barco, embarcar, cruzar y arrasar. */
+function invade(G, p, mine, board) {
+  const i = p.i, home = ISLANDS[i], c = NODES[i].coast;
+  const port = mine.find(e => e.type === 'puerto');
+  const army = mine.filter(e => e.k === 'u' && e.type !== 'aldeano' && e.type !== 'barco');
+  // Tropas ya desembarcadas: atacar lo más cercano de esa isla.
+  if (G.war) for (const u of army) {
+    const n = islandAt(u.x, u.y);
+    if (n === i || (u.order && u.order.a === 'attack')) continue;
+    const t = nearest(G, u, 60, e => islandAt(e.x, e.y) === n);
+    if (t) u.order = {a:'attack', target:t.id};
+  }
+  if (!port) {
+    for (let r = 0; r < 4; r++) for (let dx = -r; dx <= r; dx++) for (let dy = -r; dy <= r; dy++)
+      if (!placeError(G, i, 'puerto', c.x + dx, c.y + dy)) return command(G, i, {a:'build', type:'puerto', x:c.x + dx, y:c.y + dy});
+    return;
+  }
+  const ship = mine.find(e => e.type === 'barco');
+  if (!ship) { if (port.prog >= 1 && !port.queue.length) command(G, i, {a:'train', type:'barco', ids:[port.id]}); return; }
+  if (!G.war) return;
+  const dock = shore(i, port, 1.2), foes = G.players.filter(q => q.alive && q.i !== i);
+  if (!foes.length) return;
+  const foe = foes.sort((a, b) => dist(ISLANDS[a.i], home) - dist(ISLANDS[b.i], home))[0];
+  const ready = army.filter(u => islandAt(u.x, u.y) === i);
+  if (ship.cargo.length && (ship.cargo.length >= board + 2 || !ready.length || ship.sailing)) {
+    ship.sailing = true;
+    const to = shore(foe.i, ship, 1.2);
+    if (dist(ship, to) < 1.5) { unload(G, ship); ship.sailing = false; ship.order = null; }
+    else ship.order = {a:'move', x:to.x, y:to.y};
+  } else if (dist(ship, dock) > 1.5) ship.order = {a:'move', x:dock.x, y:dock.y};
+  else if (ready.length >= board || ship.cargo.length) for (const u of ready) u.order = {a:'board', target:ship.id};
 }
 
 function tick(G, dt) {
   if (G.over) return;
   G.t += dt; G.waveT -= dt;
-  if (!G.endless && G.t >= GOAL && G.players.some(p => p.alive && !p.ai)) {
-    G.victory = true; G.over = true; G.ents = G.ents.filter(e => e.owner >= 0); G.shots = [];
-    say(G, -1, '¡Victoria! Habéis resistido 10 minutos'); return;
+  if (!G.war && G.t >= TRUCE) {
+    G.war = true; G.ents = G.ents.filter(e => e.owner >= 0);
+    say(G, -1, '¡GUERRA! Fin de la tregua, las oleadas y el comercio. Solo puede quedar uno');
   }
-  if (G.waveT <= 0) { spawnWave(G); G.waveT = WAVE_EVERY; }
+  if (!G.war && G.waveT <= 0) { spawnWave(G); G.waveT = WAVE_EVERY; }
   G.aiT = (G.aiT || 0) - dt;
   if (G.aiT <= 0) { G.aiT = 2; for (const p of G.players) if (p.ai && p.alive) thinkAI(G, p); }
   for (const e of G.ents.slice()) {
@@ -382,14 +550,19 @@ function tick(G, dt) {
   for (const e of G.ents) if (e.hp <= 0 && e.owner < 0 && e.by >= 0) { G.players[e.by].gold += UNITS[e.type].bounty; e.by = -1; }
   G.ents = G.ents.filter(e => e.hp > 0 && !e.boarded);
   G.shots = G.shots.filter(s => G.t - s.t < 0.3);
+  G.offers = G.offers.filter(o => G.t - o.t < 40 && G.t < TRUCE);
   for (const p of G.players) {
     if (p.alive && !G.ents.some(e => e.owner === p.i && (e.type === 'ayuntamiento' || e.type === 'aldeano'))) {
-      p.alive = false; say(G, -1, p.name + ' ha sido eliminado. Su isla queda libre.');
+      p.alive = false; G.ents = G.ents.filter(e => e.owner !== p.i); say(G, -1, p.name + ' ha sido eliminado. Su isla queda libre.');
     }
   }
-  if (G.players.every(p => !p.alive || p.ai)) { G.over = true; say(G, -1, 'Fin de la partida. Oleada alcanzada: ' + G.wave); }
+  const alive = G.players.filter(p => p.alive);
+  if (alive.length <= 1 || alive.every(p => p.ai)) {
+    G.over = true; G.winner = alive.length === 1 ? alive[0].i : -1;
+    say(G, -1, alive.length === 1 ? '¡' + alive[0].name + ' es el último en pie!' : 'Fin de la partida');
+  }
 }
 
-const api = {SIZE, EMPIRES, BUILDINGS, UNITS, TRAINS, ISLANDS, NODES, URANIUM, TRUCE, GOAL, createGame, command, tick, placeError, pop, islandAt, dirOf, add, byId};
+const api = {SIZE, EMPIRES, BUILDINGS, UNITS, TRAINS, ISLANDS, NODES, URANIUM, TRUCE, PCOLORS, MAX_POP, BRIDGE_COST, exchangeGet, wallLine, bridgePlan, bridgeError, onLand, createGame, command, tick, placeError, pop, islandAt, dirOf, add, byId};
 if (typeof module !== 'undefined') module.exports = api; else root.Sim = api;
 })(this);

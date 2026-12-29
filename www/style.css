@@ -44,3 +44,17 @@ label input{width:55%}
 .deco{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 .deco img{position:absolute;filter:drop-shadow(8px 8px 5px #0008)}
 p{margin:0}
+.grid{display:grid!important;grid-template-columns:repeat(3,1fr);gap:6px}
+.grid button{padding:2px;font-size:11px}.grid button img{display:block;width:100%;height:46px;object-fit:contain}
+.grid button.on{box-shadow:0 0 10px 4px #ffe27a;background:#ffeaa0}
+.ic.locked .pic{filter:grayscale(1) brightness(.55)}
+.ic.locked .pic::after{content:'🔒';position:absolute;inset:0;font-size:22px;line-height:50px}
+.ic.locked.chained .pic{filter:none}.ic.locked.chained .pic::after{content:none}
+#toast{position:fixed;top:84px;left:50%;transform:translateX(-50%);width:max-content;max-width:80vw;padding:8px 14px;text-align:center;font-weight:bold;pointer-events:none;z-index:4}
+.ic .crown::before{content:'👑';position:absolute;top:-2px;left:0;right:0;text-align:center;font-size:17px}
+#hud{background:linear-gradient(#3a2c14,#1c1509);border-color:#e0b04a;gap:4px;padding:4px 6px}
+#hud span{display:flex;align-items:center;gap:4px;white-space:nowrap;padding:3px 8px;border-radius:14px;background:linear-gradient(#2c4566,#14233a);border:1px solid #d9a93f;box-shadow:inset 0 1px #ffffff40,0 2px #0007}
+#hud span i{font-style:normal;font-size:15px}
+#hud span.timer{background:linear-gradient(#f6e3b0,#c9a263);color:#3a2705}
+#hud span.war{background:linear-gradient(#d65246,#7c1a14);color:#fff}
+#msg{top:84px}#toast{top:108px}
