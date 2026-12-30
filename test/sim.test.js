@@ -83,10 +83,10 @@ test('comercio justo: mercado y ofertas entre jugadores', () => {
   const G = S.createGame({players:[{name:'A'}, {name:'B'}]}), [a, b] = G.players, s = S.ISLANDS[0];
   S.add(G, 'b', 'mercado', 0, s.x - 6, s.y, true);
   S.command(G, 0, {a:'trade', give:'wood', want:'gold'});
-  assert.deepStrictEqual([a.wood, a.gold], [320, 571]);
+  assert.deepStrictEqual([a.wood, a.gold], [320, 471]);
   S.command(G, 0, {a:'trade', to:1, give:'gold', want:'wood'});
   S.command(G, 1, {a:'accept', offer:G.offers[0].id});
-  assert.deepStrictEqual([a.gold, a.wood, b.gold, b.wood], [471, 460, 600, 280]);
+  assert.deepStrictEqual([a.gold, a.wood, b.gold, b.wood], [371, 460, 500, 280]);
 });
 test('punto de reunión, ataque automático y niveles de edificios', () => {
   const G = game(), s = S.ISLANDS[0], th = G.ents.find(e => e.type === 'ayuntamiento' && e.owner === 0);
@@ -108,4 +108,21 @@ test('dificultades: el experto tiene más ejército que el fácil', () => {
   const army = diff => { const G = S.createGame({players:[{name:'Yo'}], diff}); for (let k = 0; k < 59; k++) { tough(G, 0); run(G, 10); }
     return G.ents.filter(e => e.k === 'u' && e.owner > 0 && e.type !== 'aldeano' && e.type !== 'barco').length + G.ents.reduce((n, e) => n + (e.cargo ? e.cargo.length : 0), 0); };
   const f = army('facil'), n = army('normal'), x = army('experto'); console.log('ejército', f, n, x); assert.ok(x > n && n > f);
+});
+test('comida: la granja produce y las tropas la gastan', () => {
+  const G = game(), p = G.players[0], s = S.ISLANDS[0], c = S.add(G, 'b', 'cuartel', 0, s.x + 5, s.y, true);
+  S.add(G, 'b', 'granja', 0, s.x - 5, s.y, true);
+  const f = p.food; run(G, 10); assert.ok(Math.abs(p.food - f - 60) < 1);
+  p.food = 0; S.command(G, 0, {a:'train', type:'espada', ids:[c.id]}); assert.strictEqual(c.queue.length, 0);
+  assert.ok(!Object.keys(S.BUILDINGS).some(k => /flechas|canones|torre/i.test(k)));
+});
+test('herrería mejora y el sacerdote cura', () => {
+  const G = game(), p = G.players[0], s = S.ISLANDS[0];
+  const h = S.add(G, 'b', 'herreria', 0, s.x + 5, s.y, true); Object.assign(p, {gold:1000, food:1000});
+  S.command(G, 0, {a:'upgrade', kind:'atk', ids:[h.id]}); run(G, 21); assert.strictEqual(p.atk, 1);
+  const w = S.add(G, 'u', 'espada', 0, s.x, s.y + 6); w.hp = 10; S.add(G, 'u', 'sacerdote', 0, s.x + 1, s.y + 6); run(G, 3); assert.ok(w.hp > 25);
+});
+test('cada jugador tiene su color, sin repetir', () => {
+  const G = S.createGame({players:[{name:'A', color:5}, null, {name:'C', color:1}]});
+  const c = G.players.map(q => q.color); assert.strictEqual(c[0], 5); assert.strictEqual(c[2], 1); assert.strictEqual(new Set(c).size, 6);
 });

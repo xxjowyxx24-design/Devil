@@ -66,10 +66,11 @@ async function create(name, on, brokers) {
   throw new Error('Sin conexión a Internet');
 }
 async function host(url, code, name, on) {
-  const base = 'imperios-oleadas/v2/' + code + '/', slots = [{id:'host', name, emp:0, ready:false}, null, null, null, null, null];
+  const base = 'imperios-oleadas/v4/' + code + '/', slots = [{id:'host', name, emp:0, color:0, ready:false}, null, null, null, null, null];
   let started = false, chain = Promise.resolve(), link;
   const out = o => { chain = chain.then(async () => link.pub(base + 'g', await pack(o))); return chain; };
-  const list = () => slots.map(p => p && {name:p.name, emp:p.emp, ready:p.ready});
+  const list = () => slots.map(p => p && {name:p.name, emp:p.emp, color:p.color, ready:p.ready});
+  const takeColor = (i, c) => { if (c >= 0 && c < 8 && !slots.some((p, n) => p && n !== i && p.color === c)) slots[i].color = c | 0; };
   const room = () => { const m = {t:'room', code, players:list()}; out(m); on({...m, you:0}); };
   const slotOf = id => slots.findIndex(p => p && p.id === id);
   const chat = (i, text) => { const m = {t:'chat', from:i, name:slots[i].name, text:String(text).slice(0, 140)}; out(m); on(m); };
@@ -79,10 +80,11 @@ async function host(url, code, name, on) {
     if (m.t === 'join' && typeof m.id === 'string') {
       const free = slots.indexOf(null);
       if (started || free < 0) return out({t:'denied', to:m.id, text:started ? 'La partida ya ha comenzado' : 'Sala llena (6/6)'});
-      if (i < 0) slots[free] = {id:m.id, name:clean(m.name), emp:free, ready:false};
+      if (i < 0) slots[free] = {id:m.id, name:clean(m.name), emp:free, color:[0,1,2,3,4,5,6,7].find(c => !slots.some(p => p && p.color === c)), ready:false};
       out({t:'welcome', to:m.id, you:slotOf(m.id)}); room();
     } else if (i < 1) return;
     else if (m.t === 'empire' && !started && m.emp >= 0 && m.emp < 6) { slots[i].emp = m.emp | 0; room(); }
+    else if (m.t === 'color' && !started) { takeColor(i, m.color); room(); }
     else if (m.t === 'ready' && !started) { slots[i].ready = !slots[i].ready; room(); }
     else if (m.t === 'cmd' && started) on({t:'cmd', from:i, c:m.c});
     else if (m.t === 'chat') chat(i, m.text);
@@ -93,6 +95,7 @@ async function host(url, code, name, on) {
     host:true,
     ready:() => { slots[0].ready = !slots[0].ready; room(); },
     empire:n => { slots[0].emp = n; room(); },
+    color:n => { takeColor(0, n); room(); },
     start:() => {
       if (!slots.every(p => !p || p.ready)) return on({t:'error', text:'Faltan jugadores por marcar Listo'});
       started = true; const m = {t:'start', players:list()}; out(m); on(m);
@@ -104,7 +107,7 @@ async function host(url, code, name, on) {
 }
 async function join(code, name, on, brokers) {
   brokers = brokers || BROKERS;
-  const base = 'imperios-oleadas/v2/' + code + '/', id = Math.random().toString(36).slice(2, 12);
+  const base = 'imperios-oleadas/v4/' + code + '/', id = Math.random().toString(36).slice(2, 12);
   let you = -1, chain = Promise.resolve(), link, timer;
   const out = async o => link.pub(base + 'h', await pack({...o, id}));
   const incoming = async d => {
@@ -120,7 +123,7 @@ async function join(code, name, on, brokers) {
     d => { chain = chain.then(() => incoming(d)).catch(() => {}); }, () => on({t:'closed'}));
   timer = setTimeout(() => { on({t:'error', text:'No existe esa sala'}); link.close(); }, 6000);
   await out({t:'join', name:clean(name)});
-  return {host:false, ready:() => out({t:'ready'}), empire:n => out({t:'empire', emp:n}), cmd:c => out({t:'cmd', c}), chat:text => out({t:'chat', text}), close:() => { out({t:'left'}).then(() => link.close()); }};
+  return {host:false, ready:() => out({t:'ready'}), empire:n => out({t:'empire', emp:n}), color:n => out({t:'color', color:n}), cmd:c => out({t:'cmd', c}), chat:text => out({t:'chat', text}), close:() => { out({t:'left'}).then(() => link.close()); }};
 }
 const api = {create, join, BROKERS};
 if (typeof module !== 'undefined') module.exports = api; else root.Net = api;

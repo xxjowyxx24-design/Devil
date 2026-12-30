@@ -3,23 +3,25 @@
 <title>Imperios: Oleadas</title><link rel="stylesheet" href="style.css"></head><body>
 <canvas id="c"></canvas>
 <div id="hud" class="panel game hide"></div><div id="msg"></div><div id="toast" class="panel hide"></div>
-<button id="bmenu" class="game hide" aria-label="Menú">☰</button>
+<button id="bmenu" class="game hide" aria-label="Menú"></button>
+<div id="side" class="game hide"></div>
 <div id="bar" class="game hide"><div class="row" id="sub"></div><div class="row" id="main"></div></div>
-<button id="bchat" class="game hide">💬<i id="unread" class="hide"></i></button>
+<button id="bchat" class="game hide" aria-label="Chat"><i id="unread" class="hide"></i></button>
 <div id="chat" class="panel hide"><div id="log"></div><form id="chatform"><input id="chatin" maxlength="140" placeholder="Escribe un mensaje" autocomplete="off"><button>Enviar</button></form></div>
-<canvas id="mini" width="240" height="240" class="game hide"></canvas>
+<div id="miniwrap" class="game hide"><canvas id="mini" width="240" height="240"></canvas><img src="art4/ring.webp" alt=""></div>
 
 <div id="menu" class="screen">
-  <div class="deco" id="deco"></div>
-  <div class="panel card">
-    <div class="title"><img src="icon.png" alt=""><h1>IMPERIOS<br><small>OLEADAS</small></h1></div>
-    <div id="home">
-      <input id="name" placeholder="Tu nombre" maxlength="14">
-      <button class="big" id="solo"><img src="art/i_attack.png" alt="">Un jugador</button>
-      <button class="big" id="multi"><img src="art/i_rally.png" alt="">Multijugador</button>
-      <button class="big" id="audio"><img src="art/i_upgrade.png" alt="">Ajustes de sonido</button>
+  <div id="home">
+    <div class="art">
+      <input id="name" placeholder="🪶 Tu nombre" maxlength="14">
+      <button id="solo" aria-label="Un jugador"></button>
+      <button id="multi" aria-label="Multijugador"></button>
+      <button id="audio" aria-label="Ajustes de sonido"></button>
     </div>
+  </div>
+  <div class="panel card hide" id="card">
     <div id="pick" class="hide"><b>Elige tu imperio</b><div class="grid" id="emps1"></div>
+      <b>Tu color</b><div class="colors" id="cols1"></div>
       <b>Dificultad de la IA</b><div class="grid" id="diffs"></div>
       <div class="row"><button id="go">Comenzar partida</button><button id="back2">Volver</button></div></div>
     <div id="mp" class="hide">
@@ -27,7 +29,7 @@
       <div class="row"><button id="join">Unirse</button><button id="create">Crear sala</button><button id="back">Volver</button></div>
       <p id="status"></p>
     </div>
-    <div id="lobby" class="hide"><div id="players"></div><div class="grid" id="emps2"></div>
+    <div id="lobby" class="hide"><div id="players"></div><div class="grid" id="emps2"></div><b>Tu color</b><div class="colors" id="cols2"></div>
       <div class="row"><button id="ready">Listo</button><button id="start">Comenzar</button><button id="leave">Salir</button></div>
       <h1 id="roomcode"></h1></div>
   </div>
@@ -37,6 +39,7 @@
   <button class="big" id="resume">Reanudar</button><button class="big" id="audio2">Ajustes de sonido</button><button class="big" id="quit">Abandonar partida</button></div></div>
 
 <div id="sounds" class="screen modal hide"><div class="panel card"><h1>SONIDO</h1>
+  <label>Música<input type="range" data-v="musica" max="100"></label>
   <label>Volumen General<input type="range" data-v="general" max="100"></label>
   <label>Tropas<input type="range" data-v="tropas" max="100"></label>
   <label>Efectos<input type="range" data-v="efectos" max="100"></label>
@@ -45,9 +48,9 @@
 
 <div id="end" class="screen modal hide"><div class="panel card center">
   <svg id="trophy" viewBox="0 0 100 100" width="110"><path d="M25 10h50v22c0 18-11 30-25 30S25 50 25 32z" fill="#f6c945" stroke="#7a5410" stroke-width="3"/><path d="M25 18H10c0 18 8 26 20 27M75 18h15c0 18-8 26-20 27" fill="none" stroke="#d9a32b" stroke-width="6"/><path d="M44 61h12v16H44z" fill="#c98f22"/><path d="M30 77h40v13H30z" fill="#8a5a2a"/><path d="M50 20l4 9 10 1-8 7 3 10-9-6-9 6 3-10-8-7 10-1z" fill="#fff3b0"/></svg>
-  <img id="broken" src="art/i_attack_off.png" alt="" width="110">
+  <svg id="skull" viewBox="0 0 100 100" width="110"><path d="M20 20l60 62M80 20L20 82" stroke="#cfc6b2" stroke-width="7" stroke-linecap="round"/><path d="M50 8C28 8 16 23 16 42c0 11 5 18 12 22v11c0 4 3 6 6 6h32c3 0 6-2 6-6V64c7-4 12-11 12-22C84 23 72 8 50 8z" fill="#efe8d6" stroke="#3a3020" stroke-width="3"/><ellipse cx="36" cy="44" rx="10" ry="11" fill="#2a1408"/><ellipse cx="64" cy="44" rx="10" ry="11" fill="#2a1408"/><circle cx="37" cy="45" r="3.5" fill="#e0261a"/><circle cx="63" cy="45" r="3.5" fill="#e0261a"/><path d="M50 52l-6 11h12z" fill="#2a1408"/><path d="M38 70v11M46 70v11M54 70v11M62 70v11" stroke="#3a3020" stroke-width="3"/></svg>
   <h1 id="endtitle"></h1><p id="endtext"></p>
-  <button class="big" id="more">Seguir mirando</button><button class="big" id="exit">Menú principal</button></div></div>
+  <button class="big" id="more">Seguir mirando</button><button class="big" id="exit">Volver al Menú</button></div></div>
 
-<script src="sim.js"></script><script src="net.js"></script><script src="sound.js"></script><script src="render.js"></script><script src="game.js"></script>
+<script src="manifest.js"></script><script src="sim.js"></script><script src="net.js"></script><script src="sound.js"></script><script src="render.js"></script><script src="game.js"></script>
 </body></html>

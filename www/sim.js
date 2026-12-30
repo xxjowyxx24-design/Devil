@@ -11,47 +11,56 @@ const EMPIRES = [
  {name:'Japón',   color:'#d0567a', wall:'#6b3b2e', roof:'#353a4a', ground:'#93b565', style:'pagoda',  god:'Susanoo'}
 ];
 // cost: [madera, piedra, oro]
+// coste: [madera, piedra, oro, comida]
 const BUILDINGS = {
- ayuntamiento:{name:'Ayuntamiento', cost:[300,200,0], hp:2000, size:4, h:52, time:40},
- casa:        {name:'Casa',         cost:[50,0,0],    hp:300,  size:2, h:24, time:10, pop:5},
- cuartel:     {name:'Cuartel',      cost:[150,50,0],  hp:900,  size:3, h:30, time:20},
- muro:        {name:'Muro',         cost:[0,10,0],    hp:600,  size:1, h:20, time:3},
- puerta:      {name:'Puerta',       cost:[20,20,0],   hp:600,  size:1, h:24, time:5},
- torreon:     {name:'Torreón',      cost:[20,60,0],   hp:900,  size:2, h:44, time:12, range:6, dmg:8,  cd:1.2, targets:1},
- flechas:     {name:'Torre de Flechas', cost:[80,60,0],  hp:600, size:2, h:52, time:15, range:8,  dmg:12, cd:0.8, targets:1},
- canones:     {name:'Torre de Cañones', cost:[100,150,60],hp:800,size:2, h:44, time:25, range:7,  dmg:35, cd:2.2, targets:3, area:true},
- megatorre:   {name:'MegaTorre',    cost:[250,300,200],hp:1400,size:3, h:74, time:40, range:9,  dmg:14, cd:0.4, targets:3},
- mercado:     {name:'Mercado',      cost:[120,0,0],   hp:500,  size:3, h:22, time:15},
- aserradero:  {name:'Aserradero',   cost:[60,0,0],    hp:400,  size:2, h:22, time:10, res:'wood', rate:7, on:'forest'},
- minaoro:     {name:'Mina de Oro',  cost:[100,0,0],   hp:400,  size:2, h:24, time:12, res:'gold', rate:5, on:'gold'},
- minapiedra:  {name:'Mina de Piedra',cost:[80,0,0],   hp:400,  size:2, h:24, time:12, res:'stone',rate:5, on:'stone'},
- minauranio:  {name:'Mina de Uranio',cost:[200,200,100],hp:1000,size:2,h:28, time:30, res:'uranium',rate:20/60, on:'uranium'},
- puerto:      {name:'Puerto',       cost:[120,0,0],   hp:700,  size:3, h:12, time:15, on:'coast'},
- portal:      {name:'Portal de Invocación', cost:[200,300,200], hp:1200, size:3, h:60, time:30}
+ ayuntamiento:{name:'Ayuntamiento', cost:[300,200,0,0], hp:2000, size:4, h:52, time:40},
+ casa:        {name:'Casa',         cost:[50,0,0,0],    hp:300,  size:2, h:24, time:10, pop:5},
+ granja:      {name:'Molino / Granja', cost:[70,0,0,0], hp:350,  size:2, h:24, time:10, res:'food', rate:6},
+ cuartel:     {name:'Cuartel',      cost:[150,50,0,0],  hp:900,  size:3, h:30, time:20},
+ herreria:    {name:'Herrería',     cost:[150,100,0,0], hp:700,  size:3, h:30, time:20},
+ templo:      {name:'Templo',       cost:[150,150,50,0],hp:800,  size:3, h:40, time:25},
+ muro:        {name:'Muro',         cost:[0,10,0,0],    hp:600,  size:1, h:20, time:3},
+ puerta:      {name:'Puerta',       cost:[20,20,0,0],   hp:600,  size:1, h:24, time:5},
+ mercado:     {name:'Mercado',      cost:[120,0,0,0],   hp:500,  size:3, h:22, time:15},
+ aserradero:  {name:'Aserradero',   cost:[60,0,0,0],    hp:400,  size:2, h:22, time:10, res:'wood', rate:7, on:'forest'},
+ minaoro:     {name:'Mina de Oro',  cost:[100,0,0,0],   hp:400,  size:2, h:24, time:12, res:'gold', rate:5, on:'gold'},
+ minapiedra:  {name:'Mina de Piedra',cost:[80,0,0,0],   hp:400,  size:2, h:24, time:12, res:'stone',rate:5, on:'stone'},
+ minauranio:  {name:'Mina de Uranio',cost:[200,200,100,0],hp:1000,size:2,h:28, time:30, res:'uranium',rate:20/60, on:'uranium'},
+ puerto:      {name:'Puerto',       cost:[120,0,0,0],   hp:700,  size:3, h:12, time:15, on:'coast'},
+ portal:      {name:'Portal de Invocación', cost:[200,300,200,0], hp:1200, size:3, h:60, time:30}
 };
 const UNITS = {
- aldeano:  {name:'Aldeano',   cost:[0,0,50],  hp:60,   dmg:5,   range:0.9, cd:1.2, speed:2.4, time:8},
- arquero:  {name:'Arquero',   cost:[40,0,30], hp:70,   dmg:12,  range:5.5, cd:1.3, speed:2.4, time:10},
- espada:   {name:'Espada y Escudo', cost:[20,0,50], hp:140, dmg:17, range:0.9, cd:1.1, speed:2.3, time:10},
- piquero:  {name:'Piquero',   cost:[50,0,20], hp:110,  dmg:15,  range:1.4, cd:1.3, speed:2.2, time:10, vsBig:2.5},
- heroe:    {name:'Héroe',     cost:[50,0,150], hp:210,  dmg:26,  range:0.9, cd:1.0, speed:2.4, time:25},
- caballero:{name:'Caballero', cost:[60,0,90], hp:200,  dmg:22,  range:0.9, ranged:4.5, cd:1.2, speed:3.8, time:16},
- barco:    {name:'Barco de Transporte', cost:[150,0,0], hp:500, dmg:0, range:0, cd:1, speed:4, time:15, naval:true, cap:30},
- dios:     {name:'Super Dios', cost:[0,0,0],  hp:8000, dmg:200, range:1.8, cd:1.5, speed:2, time:60, big:true},
+ aldeano:  {name:'Aldeano',   cost:[0,0,0,50],   hp:60,   dmg:5,   range:0.9, cd:1.2, speed:2.4, time:8},
+ arquero:  {name:'Arquero',   cost:[40,0,20,20], hp:70,   dmg:12,  range:5.5, cd:1.3, speed:2.4, time:10},
+ espada:   {name:'Espada y Escudo', cost:[20,0,20,40], hp:140, dmg:17, range:0.9, cd:1.1, speed:2.3, time:10},
+ piquero:  {name:'Piquero',   cost:[40,0,0,40],  hp:110,  dmg:15,  range:1.4, cd:1.3, speed:2.2, time:10, vsBig:2.5},
+ caballero:{name:'Caballero', cost:[40,0,50,60], hp:200,  dmg:22,  range:0.9, ranged:4.5, cd:1.2, speed:3.8, time:16},
+ heroe:    {name:'Héroe',     cost:[0,0,120,100],hp:210,  dmg:26,  range:0.9, cd:1.0, speed:2.4, time:25},
+ sacerdote:{name:'Sacerdote', cost:[0,0,80,40],  hp:70,   dmg:0,   range:4,   cd:1.0, speed:2.2, time:15, heal:9},
+ esp0:     {name:'Guerrero de Anubis',   cost:[0,0,60,80],   hp:190, dmg:25, range:0.9, cd:1.0, speed:2.6, time:14},
+ esp1:     {name:'Guerrero Jaguar',      cost:[0,0,50,90],   hp:160, dmg:22, range:0.9, cd:0.8, speed:3.3, time:13},
+ esp2:     {name:'Elefante de Guerra',   cost:[0,0,120,160], hp:450, dmg:32, range:1.4, cd:1.6, speed:1.7, time:24, big:true},
+ esp3:     {name:'Cuadriga de Combate',  cost:[60,0,80,100], hp:270, dmg:24, range:1.1, cd:1.1, speed:3.6, time:20, big:true},
+ esp4:     {name:'Guerrero de Doble Hacha', cost:[30,0,40,80], hp:175, dmg:29, range:0.9, cd:1.0, speed:2.5, time:14},
+ esp5:     {name:'Ninja de Doble Katana',   cost:[0,0,70,70],  hp:120, dmg:24, range:0.9, cd:0.65, speed:3.8, time:13},
+ barco:    {name:'Barco de Transporte', cost:[150,0,0,0], hp:500, dmg:0, range:0, cd:1, speed:4, time:15, naval:true, cap:30},
+ dios:     {name:'Super Dios', cost:[0,0,0,0],  hp:8000, dmg:200, range:1.8, cd:1.5, speed:2, time:60, big:true},
  sombra:   {name:'Saqueador de las Sombras', hp:50,  dmg:8,  range:0.9, cd:0.9, speed:3.2, bounty:4},
  golem:    {name:'Golem de Piedra', hp:320, dmg:24, range:1.1, cd:1.8, speed:1.3, big:true, bounty:15},
  cultista: {name:'Cultista Oscuro', hp:70,  dmg:12, range:5,   cd:1.6, speed:1.9, bounty:8},
  jefe:     {name:'Jefe de Asedio',  hp:1800,dmg:70, range:1.6, cd:2.0, speed:1.2, big:true, bounty:120}
 };
-const TRAINS = {ayuntamiento:['aldeano'], cuartel:['arquero','espada','piquero','caballero','heroe'], puerto:['barco']};
+const UPGRADES = {atk:{name:'Mejora de daño', effect:0.15}, def:{name:'Mejora de defensa', effect:0.12}};
+const upgradeCost = lvl => [0,0,100 * lvl,100 * lvl];
+const trainsFor = (type, emp) => ({ayuntamiento:['aldeano'], cuartel:['arquero','espada','piquero','caballero','heroe','esp' + emp], templo:['sacerdote'], puerto:['barco']})[type] || [];
 const FIRST_WAVE = 120, WAVE_EVERY = 120, TRUCE = 600, TIER_TIME = 180, MAX_POP = 50;
 const TIER_MUL = [1, 1.25, 1.5], TIER_SPEED = [1, 1.25, 1.5];
 /* Valor de cada recurso (inverso a lo que cuesta producirlo): así el cambio es justo. */
-const VALUE = {wood:5, stone:7, gold:7}, RES_ES = {wood:'madera', stone:'piedra', gold:'oro'};
+const VALUE = {wood:5, stone:7, gold:7, food:6}, RES_ES = {wood:'madera', stone:'piedra', gold:'oro', food:'comida'};
 const exchangeGet = (give, want) => Math.floor(100 * VALUE[give] / VALUE[want]);
 const BRIDGE_COST = [200,100,0];
 
-const PCOLORS = ['#ffd21f','#35d07f','#3aa8ff','#ff4b3e','#c6ccd8','#ff77b7'];
+const PCOLORS = ['#ffd21f','#35d07f','#3aa8ff','#ff4b3e','#e8ecf5','#ff77b7','#a066ff','#ff9326'];
 const ISLANDS = [];
 for (let i = 0; i < 6; i++) {
   const a = -Math.PI * 3 / 4 + i * Math.PI / 3;
@@ -72,13 +81,14 @@ function createGame(opts) {
   const G = {t:0, nextId:1, wave:0, waveT:FIRST_WAVE, war:false, winner:-1, diff:['facil','normal','experto'].includes(opts.diff) ? opts.diff : 'normal', bridges:[], offers:[], players:[], ents:[], shots:[], msgs:[], over:false, rnd: opts.seed || 12345};
   for (let i = 0; i < 6; i++) {
     const p = opts.players[i] || {name:'IA ' + EMPIRES[i].name, ai:true};
-    G.players.push({i, name:p.name, ai:!!p.ai, emp: p.emp >= 0 && p.emp < 6 ? p.emp | 0 : i, wood:420, stone:350, gold:500, uranium:0, alive:true, hero:false});
+    G.players.push({i, name:p.name, ai:!!p.ai, emp: p.emp >= 0 && p.emp < 6 ? p.emp | 0 : i, color: freeColor(G, p.color, opts.players.map(q => q && q.color)), atk:0, def:0, wood:420, stone:350, gold:400, food:400, uranium:0, alive:true, hero:false});
     const s = ISLANDS[i];
     add(G, 'b', 'ayuntamiento', i, s.x, s.y, true);
     for (let k = 0; k < 4; k++) add(G, 'u', 'aldeano', i, s.x - 2 + k, s.y + 4, true);
   }
   return G;
 }
+function freeColor(G, c, wanted) { const used = G.players.map(p => p.color); if (c >= 0 && c < PCOLORS.length && !used.includes(c)) return c | 0; const free = PCOLORS.map((_, n) => n).filter(n => !used.includes(n)); return free.find(n => !wanted.includes(n)) ?? free[0]; }
 function rand(G) { G.rnd = (G.rnd * 16807) % 2147483647; return G.rnd / 2147483647; }
 function add(G, k, type, owner, x, y, done) {
   const d = k === 'b' ? BUILDINGS[type] : UNITS[type];
@@ -94,7 +104,7 @@ function pop(G, i) {
   let used = 0, bonus = 0, cap = 10;
   for (const e of G.ents) {
     if (e.owner !== i) continue;
-    if (e.k === 'b') { if (e.prog >= 1) cap += BUILDINGS[e.type].pop || 0; for (const q of e.queue) if (q.bonus) bonus++; else if (q.type !== 'barco' && q.type !== 'dios') used++; }
+    if (e.k === 'b') { if (e.prog >= 1) cap += BUILDINGS[e.type].pop || 0; for (const q of e.queue) if (q.bonus) bonus++; else if (q.type !== 'barco' && q.type !== 'dios' && !q.type.startsWith('up_')) used++; }
     else {
       const all = e.cargo ? e.cargo : [e];
       for (const u of all) if (u.type !== 'barco' && u.type !== 'dios') { if (u.bonus) bonus++; else used++; }
@@ -102,8 +112,8 @@ function pop(G, i) {
   }
   return {used, cap: Math.min(MAX_POP, cap), bonus};
 }
-const canPay = (p, c) => p.wood >= c[0] && p.stone >= c[1] && p.gold >= c[2];
-const pay = (p, c) => { p.wood -= c[0]; p.stone -= c[1]; p.gold -= c[2]; };
+const canPay = (p, c) => p.wood >= c[0] && p.stone >= c[1] && p.gold >= c[2] && p.food >= (c[3] || 0);
+const pay = (p, c) => { p.wood -= c[0]; p.stone -= c[1]; p.gold -= c[2]; p.food -= c[3] || 0; };
 
 /* Devuelve null si se puede construir, o el motivo en español. */
 function placeError(G, i, type, x, y) {
@@ -197,7 +207,7 @@ function command(G, i, c) {
     for (const t of wallLine(c.x, c.y, c.x2, c.y2)) {
       const e = placeError(G, i, 'muro', t.x, t.y);
       if (e) { err = e; continue; }
-      pay(p, BUILDINGS.muro.cost); const b = add(G, 'b', 'muro', i, t.x, t.y, false);
+      pay(p, BUILDINGS.muro.cost); const b = add(G, 'b', 'muro', i, t.x, t.y, false); b.alongX = Math.abs(c.x2 - c.x) >= Math.abs(c.y2 - c.y);
       if (!n++) for (const u of builders.length ? builders : G.ents.filter(u => u.owner === i && u.type === 'aldeano' && !u.order).slice(0, 3)) u.order = {a:'build', target:b.id};
     }
     if (err) say(G, i, n ? 'Muro incompleto: ' + err : err);
@@ -213,14 +223,22 @@ function command(G, i, c) {
     for (const u of builders) u.order = {a:'build', target:b.id};
   } else if (c.a === 'train') {
     const b = mine[0];
-    if (!b || b.k !== 'b' || b.prog < 1 || !(TRAINS[b.type] || []).includes(c.type)) return;
+    if (!b || b.k !== 'b' || b.prog < 1 || !trainsFor(b.type, p.emp).includes(c.type)) return;
     const d = UNITS[c.type], isl = islandAt(b.x, b.y), bonus = isl >= 0 && isl < 6 && isl !== i;
     const pp = pop(G, i);
     if (c.type !== 'barco' && !bonus && pp.used >= pp.cap) return say(G, i, 'Población al máximo: construye Casas');
     if (!canPay(p, d.cost)) return say(G, i, 'Recursos insuficientes');
     if (b.queue.length >= 5) return;
     pay(p, d.cost);
-    b.queue.push({type:c.type, left:d.time, total:d.time, bonus: bonus && c.type !== 'barco'});
+    b.queue.push({type:c.type, left:d.time / 1.1, total:d.time / 1.1, bonus: bonus && c.type !== 'barco'});
+  } else if (c.a === 'upgrade') {
+    const b = mine[0], k = c.kind;
+    if (!b || b.type !== 'herreria' || b.prog < 1 || !UPGRADES.hasOwnProperty(k)) return;
+    const lvl = p[k] + 1;
+    if (lvl > 3) return say(G, i, 'Esa mejora ya está al máximo');
+    if (G.ents.some(e => e.owner === i && e.queue && e.queue.some(q => q.type === 'up_' + k))) return say(G, i, 'Ya se está investigando');
+    if (!canPay(p, upgradeCost(lvl))) return say(G, i, 'Recursos insuficientes');
+    pay(p, upgradeCost(lvl)); b.queue.push({type:'up_' + k, left:20, total:20});
   } else if (c.a === 'summon') {
     const b = mine[0];
     if (!b || b.type !== 'portal' || b.prog < 1) return;
@@ -332,7 +350,7 @@ function stepTo(G, u, x, y, dt) {
   const land = onLand(G, nx, ny);
   if (u.owner >= 0 && !land) { u.anim = 'idle'; return true; }
   {
-    const wall = G.ents.find(e => e.k === 'b' && hostile(G, u, e) && (e.type === 'muro' || e.type === 'puerta' || e.type === 'torreon') && Math.abs(e.x - nx) < 0.7 && Math.abs(e.y - ny) < 0.7);
+    const wall = G.ents.find(e => e.k === 'b' && hostile(G, u, e) && (e.type === 'muro' || e.type === 'puerta') && Math.abs(e.x - nx) < 0.7 && Math.abs(e.y - ny) < 0.7);
     if (wall) { u.block = wall.id; return false; }
   }
   u.x = nx; u.y = ny;
@@ -341,6 +359,8 @@ function stepTo(G, u, x, y, dt) {
 function reach(a, t) { return t.k === 'b' ? BUILDINGS[t.type].size / 2 : 0; }
 function hit(G, a, t, dmg) {
   if (a.k === 'u' && UNITS[a.type].vsBig && UNITS[t.type] && (UNITS[t.type].big || t.type === 'caballero')) dmg *= UNITS[a.type].vsBig;
+  if (a.k === 'u' && a.owner >= 0) dmg *= 1 + UPGRADES.atk.effect * G.players[a.owner].atk;
+  if (t.k === 'u' && t.owner >= 0) dmg *= 1 - UPGRADES.def.effect * G.players[t.owner].def;
   t.hp -= dmg; t.hurt = G.t; t.by = a.owner;
 }
 function strike(G, u, t, dt) {
@@ -366,6 +386,21 @@ function nearest(G, u, r, filter) {
   return best;
 }
 
+/* Sacerdote: cura a los suyos (y a los aliados durante la tregua); no ataca. */
+function thinkPriest(G, u, dt) {
+  const d = UNITS.sacerdote, o = u.order, ally = e => e !== u && e.k === 'u' && e.owner >= 0 && e.type !== 'barco' && (e.owner === u.owner || !G.war) && islandAt(e.x, e.y) === islandAt(u.x, u.y);
+  if (o && (o.a === 'move' || o.a === 'attackmove' || o.a === 'patrol')) { if (stepTo(G, u, o.x, o.y, dt)) u.order = null; return; }
+  if (o && o.a === 'board') { const s = byId(G, o.target); if (s && s.cargo && s.cargo.length < 30) { if (dist(u, s) < 3.5) { u.order = null; u.boarded = true; s.cargo.push(u); } else { const n = islandAt(u.x, u.y), to = n >= 0 ? shore(n, s, -0.3) : s; stepTo(G, u, to.x, to.y, dt); } return; } u.order = null; }
+  let best = null, bd = o && o.a === 'auto' ? 200 : 8;
+  for (const e of G.ents) if (ally(e) && e.hp < e.max && dist(u, e) < bd) { bd = dist(u, e); best = e; }
+  if (best) {
+    if (bd > d.range) { if (!(o && o.a === 'hold')) stepTo(G, u, best.x, best.y, dt); return; }
+    u.anim = 'heal'; u.dir = dirOf(best.x - u.x, best.y - u.y); best.hp = Math.min(best.max, best.hp + d.heal * dt); best.healed = G.t;
+  } else if (o && o.a === 'auto') {
+    const f = G.ents.find(e => ally(e) && e.owner === u.owner && e.type !== 'aldeano' && e.type !== 'sacerdote');
+    if (f && dist(u, f) > 2.5) stepTo(G, u, f.x, f.y, dt);
+  }
+}
 function thinkUnit(G, u, dt) {
   const d = UNITS[u.type], o = u.order;
   u.anim = 'idle'; u.cd -= dt;
@@ -376,6 +411,7 @@ function thinkUnit(G, u, dt) {
     if (t && !strike(G, u, t, dt)) stepTo(G, u, t.x, t.y, dt);
     return;
   }
+  if (d.heal) return thinkPriest(G, u, dt);
   if (d.naval) { if (o && o.a !== 'hold' && sail(G, u, o.x, o.y, dt)) u.order = null; return; }
   if (!o || o.a === 'hold' || o.a === 'attackmove' || o.a === 'patrol') {
     const t = u.type === 'aldeano' ? nearest(G, u, 1.5) : nearest(G, u, o && o.a === 'hold' ? (d.ranged || d.range) + 0.5 : Math.max(4.5, d.ranged || d.range));
@@ -442,6 +478,7 @@ function thinkBuilding(G, b, dt) {
     q.left -= dt * TIER_SPEED[b.tier - 1];
     if (q.left <= 0) {
       b.queue.shift();
+      if (q.type.startsWith('up_')) { const k = q.type.slice(3); p[k]++; say(G, b.owner, UPGRADES[k].name + ' nivel ' + p[k]); return; }
       const s = ISLANDS[Math.max(0, islandAt(b.x, b.y))];
       let x = b.x, y = b.y + d.size / 2 + 0.6;
       if (q.type === 'barco') { const i = ISLANDS.reduce((m, c, n) => dist(c, b) < dist(ISLANDS[m], b) ? n : m, 0), c = ISLANDS[i], a = Math.atan2(b.y - c.y, b.x - c.x); x = c.x + Math.cos(a) * (c.r + 1.5); y = c.y + Math.sin(a) * (c.r + 1.5); }
@@ -465,21 +502,21 @@ function spawnWave(G) {
   };
   G.players.forEach(p => {
     if (!p.alive) return;
-    for (let k = 0; k < Math.min(10, 2 + n); k++) spawn(n >= 3 && k === 0 ? 'golem' : n >= 2 && k % 4 === 3 ? 'cultista' : 'sombra', p.i, mult);
+    for (let k = 0; k < Math.min(8, 1 + n); k++) spawn(n >= 3 && k === 0 ? 'golem' : n >= 2 && k % 4 === 3 ? 'cultista' : 'sombra', p.i, mult);
     if (n === 4) spawn('jefe', p.i, 0.5);
   });
 }
 
 /* IA compañera. Fácil: economía. Normal: ataca en guerra. Experto: ejército temprano e invasiones continuas. */
 const AI = {
-  facil:  {villagers:6, army:8,  queue:1, towers:3, heroAt:420, prepare:840, board:8, income:0},
-  normal: {villagers:5, army:24, queue:2, towers:4, heroAt:200, prepare:420, board:6, income:0},
-  experto:{villagers:8, army:40, queue:4, towers:5, heroAt:90,  prepare:240, board:4, income:1.5}
+  facil:  {villagers:6, army:8,  queue:1, farms:3, heroAt:420, prepare:840, board:8, income:0},
+  normal: {villagers:5, army:24, queue:2, farms:3, heroAt:200, prepare:420, board:6, income:0},
+  experto:{villagers:8, army:40, queue:4, farms:4, heroAt:90,  prepare:240, board:4, income:1.5}
 };
 function thinkAI(G, p) {
   const i = p.i, mine = G.ents.filter(e => e.owner === i), has = t => mine.filter(e => e.type === t).length;
   const s = ISLANDS[i], n = NODES[i], cfg = AI[G.diff];
-  p.wood += cfg.income * 2; p.stone += cfg.income; p.gold += cfg.income * 2; // cada 2 s
+  p.wood += cfg.income * 2; p.stone += cfg.income; p.gold += cfg.income * 2; p.food += cfg.income * 2; // cada 2 s
   const tryBuild = (type, x, y) => {
     for (let r = 0; r < 4; r++) for (let dx = -r; dx <= r; dx++) for (let dy = -r; dy <= r; dy++)
       if (!placeError(G, i, type, x + dx, y + dy)) { command(G, i, {a:'build', type, x:x + dx, y:y + dy}); return true; }
@@ -491,12 +528,18 @@ function thinkAI(G, p) {
   if (!has('aserradero')) tryBuild('aserradero', n.forest.x, n.forest.y);
   else if (!has('minaoro')) tryBuild('minaoro', n.gold.x, n.gold.y);
   else if (!has('minapiedra')) tryBuild('minapiedra', n.stone.x, n.stone.y);
+  else if (!has('granja')) tryBuild('granja', s.x - 5, s.y + 2);
   else if (!has('cuartel')) tryBuild('cuartel', s.x + 5, s.y - 1);
+  else if (has('granja') < cfg.farms) tryBuild('granja', s.x - 5 + has('granja') * 3, s.y + 6);
   else if (pp.used >= pp.cap - 2 && pp.cap < MAX_POP && army < cfg.army) house();
-  else if (has('flechas') < cfg.towers) tryBuild('flechas', s.x + [6,-6,0,0,7][has('flechas')], s.y + [6,-6,8,-8,0][has('flechas')]);
+  else if (!has('herreria') && G.diff !== 'facil') tryBuild('herreria', s.x + 1, s.y - 7);
+  else if (!has('templo') && G.diff === 'experto') tryBuild('templo', s.x - 6, s.y - 6);
+  const forge = mine.find(e => e.type === 'herreria' && e.prog >= 1), temple = mine.find(e => e.type === 'templo' && e.prog >= 1);
+  if (forge && !forge.queue.length && army >= 4) { const k = p.atk <= p.def ? 'atk' : 'def'; if (p[k] < 3 && canPay(p, upgradeCost(p[k] + 1))) command(G, i, {a:'upgrade', kind:k, ids:[forge.id]}); }
+  if (temple && !temple.queue.length && has('sacerdote') < 2 && army >= 6 && pp.used < pp.cap) command(G, i, {a:'train', type:'sacerdote', ids:[temple.id]});
   if (th && !th.queue.length && has('aldeano') < cfg.villagers && pp.used < pp.cap) command(G, i, {a:'train', type:'aldeano', ids:[th.id]});
-  if (bar && pp.used < pp.cap && bar.queue.length < cfg.queue && army < cfg.army && canPay(p, [60,0,90]))
-    command(G, i, {a:'train', type:!has('heroe') && G.t > cfg.heroAt ? 'heroe' : ['espada','arquero','piquero','caballero'][Math.floor(rand(G) * 4)], ids:[bar.id]});
+  if (bar && pp.used < pp.cap && bar.queue.length < cfg.queue && army < cfg.army && canPay(p, [40,0,50,80]))
+    command(G, i, {a:'train', type:!has('heroe') && G.t > cfg.heroAt ? 'heroe' : ['espada','arquero','piquero','caballero','esp' + p.emp][Math.floor(rand(G) * 5)], ids:[bar.id]});
   if (G.t > cfg.prepare) invade(G, p, mine, cfg.board);
 }
 
@@ -563,6 +606,6 @@ function tick(G, dt) {
   }
 }
 
-const api = {SIZE, EMPIRES, BUILDINGS, UNITS, TRAINS, ISLANDS, NODES, URANIUM, TRUCE, PCOLORS, MAX_POP, BRIDGE_COST, exchangeGet, wallLine, bridgePlan, bridgeError, onLand, createGame, command, tick, placeError, pop, islandAt, dirOf, add, byId};
+const api = {SIZE, EMPIRES, BUILDINGS, UNITS, UPGRADES, upgradeCost, trainsFor, ISLANDS, NODES, URANIUM, TRUCE, PCOLORS, MAX_POP, BRIDGE_COST, exchangeGet, wallLine, bridgePlan, bridgeError, onLand, createGame, command, tick, placeError, pop, islandAt, dirOf, add, byId};
 if (typeof module !== 'undefined') module.exports = api; else root.Sim = api;
 })(this);
